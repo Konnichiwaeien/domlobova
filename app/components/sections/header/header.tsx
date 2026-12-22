@@ -106,14 +106,21 @@ const Header = () => {
     return () => window.removeEventListener("open-donation-modal", handleOpenDonation);
   }, []);
 
+  const compact = isScrolled && !isOpen;
   return (
     <>
       <motion.header
-        className={`fixed top-0 left-0 right-0 z-[150] transition-[background,padding,box-shadow] duration-500 px-4 md:px-12 ${
-          isScrolled && !isOpen ? "bg-[#F9F8F6] shadow-md py-3 md:py-4" : "bg-transparent py-4 md:py-8"
-        }`}
+        className="fixed top-0 left-0 right-0 z-[150] px-4 md:px-12 py-4 md:py-8 pointer-events-none"
       >
-        <div className="flex w-full items-center">
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 bg-[#F9F8F6] shadow-md transition-[opacity,transform] duration-500 ${
+            compact ? "pointer-events-auto -translate-y-2 sm:-translate-y-6 md:-translate-y-12 lg:-translate-y-14" : "opacity-0"
+          }`}
+        />
+        <div className={`relative flex w-full items-center pointer-events-auto transition-transform duration-500 ${
+          compact ? "-translate-y-1 sm:-translate-y-3 md:-translate-y-6 lg:-translate-y-7" : ""
+        }`}>
           {/* Left: Menu button */}
           <div className="flex-none sm:flex-1 flex items-center justify-start">
             <MagneticButton
@@ -139,8 +146,8 @@ const Header = () => {
               aria-label="На главную"
               className="group flex cursor-pointer items-center gap-3 relative w-auto focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/50 rounded-lg"
             >
-              <div className={`relative transition-[height] duration-500 ${
-                isScrolled && !isOpen ? "h-8 sm:h-12 lg:h-14" : "h-10 sm:h-16 lg:h-20"
+              <div className={`relative h-10 sm:h-16 lg:h-20 transition-transform duration-500 ${
+                compact ? "scale-[.8] sm:scale-75 lg:scale-70" : ""
               }`}>
                 <Image width={336} height={240} unoptimized loading="eager"
                   src="/logo-dark.webp"
@@ -161,7 +168,7 @@ const Header = () => {
           <div className="flex-1 flex items-center justify-end">
             <MagneticButton
               onClick={() => setIsDonationOpen(true)}
-              className={`group flex cursor-pointer items-center gap-2 rounded-full font-bold uppercase tracking-widest transition-all duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/50 hover:scale-[1.02] active:scale-[0.98] ${
+              className={`group flex cursor-pointer items-center gap-2 rounded-full font-bold uppercase tracking-widest transition-[background-color,color,box-shadow,scale] duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/50 hover:scale-[1.02] active:scale-[0.98] ${
                 isScrolled && !isOpen
                   ? "bg-brand-orange text-white hover:bg-[#cc492a] shadow-md hover:shadow-lg hover:shadow-brand-orange/20 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm"
                   : "bg-brand-orange text-white hover:bg-[#cc492a] lg:bg-brand-cream lg:text-brand-brown lg:hover:bg-[#cc492a] hover:text-white lg:hover:text-white px-5 sm:px-7 py-2.5 sm:py-3.5 text-sm"

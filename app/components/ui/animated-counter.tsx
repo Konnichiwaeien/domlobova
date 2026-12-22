@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useInView, useMotionValue, useTransform, animate, motion } from "framer-motion";
+import { useInView, useReducedMotion, animate } from "framer-motion";
 
 interface AnimatedCounterProps {
   /** Target number to count up to */
@@ -16,6 +16,7 @@ interface AnimatedCounterProps {
   duration?: number;
   /** Locale for number formatting */
   locale?: string;
+  plain?: boolean;
   /** Additional className for the number span */
   className?: string;
 }
@@ -27,35 +28,53 @@ const AnimatedCounter = ({
   prefix = "",
   duration = 2,
   locale = "ru-RU",
+  plain = false,
   className,
 }: AnimatedCounterProps) => {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-20px" });
-  const motionValue = useMotionValue(0);
-
-  const rounded = useTransform(motionValue, (latest) => {
-    if (decimals > 0) {
-      return latest.toFixed(decimals).replace(".", ",");
-    }
-    return Math.round(latest).toLocaleString(locale);
-  });
+  const number = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (isInView) {
-      animate(motionValue, target, {
-        duration,
-        ease: [0.16, 1, 0.3, 1],
-      });
+    const node = number.current?.firstChild;
+    if (!node || !isInView) return;
+    const formatter = new Intl.NumberFormat(locale);
+    function write(value: number) {
+      const text = plain ? String(Math.floor(value)) : decimals > 0
+        ? value.toFixed(decimals).replace(".", ",")
+        : formatter.format(Math.round(value));
+      if (node && node.nodeValue !== text) node.nodeValue = text;
     }
-  }, [isInView, motionValue, target, duration]);
+
+    if (reduced || duration === 0 || target === 0) {
+      write(target);
+      return;
+    }
+
+    // Keep the text node stable. Updating digits at display refresh rate
+    // forces layout and paint even on 120/144 Hz displays.
+    let last = -Infinity;
+    const controls = animate(0, target, {
+      duration,
+      delay: plain ? 0.2 : 0,
+      ease: plain ? "easeOut" : [0.16, 1, 0.3, 1],
+      onUpdate(value) {
+        const now = performance.now();
+        if (now - last < 1000 / 30) return;
+        last = now;
+        write(value);
+      },
+      onComplete: () => write(target),
+    });
+    return () => controls.stop();
+  }, [isInView, reduced, duration, target, locale, decimals, plain]);
 
   return (
     <span ref={ref} className={className}>
       {prefix}
-      <motion.span>{rounded}</motion.span>
-      {suffix && (
-        <span>{suffix}</span>
-      )}
+      <span ref={number}>0</span>
+      {suffix && <span>{suffix}</span>}
     </span>
   );
 };

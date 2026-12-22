@@ -104,6 +104,11 @@
     animation-delay: 1.2s;
 }
 
+.link:not([data-visible]) .steam i,
+.link:not([data-visible]) .caret {
+    animation-play-state: paused;
+}
+
 @keyframes shdk-steam {
     0% { opacity: 0; translate: 0 3px; scale: 1 0.5; }
     35% { opacity: 0.75; }

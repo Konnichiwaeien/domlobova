@@ -34,8 +34,10 @@ const getDonorIcon = (idx: number) => {
 
 export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
   const [activeTab, setActiveTab] = useState<"progress" | "donations">("progress");
+  const [returned, setReturned] = useState(false);
   const section = useRef<HTMLDivElement>(null);
   const visible = useInView(section);
+  const progressShown = useInView(section, { once: true });
   const showTimes = visible && activeTab === "donations";
   const [, setTick] = useState(0);
 
@@ -64,7 +66,12 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
           />
           <button
             type="button"
-            onClick={() => setActiveTab("progress")}
+            onClick={() => {
+              if (activeTab !== "progress") {
+                setReturned(true);
+                setActiveTab("progress");
+              }
+            }}
             className={`relative z-10 flex-1 py-2 md:py-2.5 text-[9px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-full transition-colors duration-300 flex items-center justify-center gap-1 sm:gap-2 cursor-pointer focus:outline-none whitespace-nowrap ${
               activeTab === "progress" ? "text-brand-orange" : "text-brand-brown/50 hover:text-brand-brown"
             }`}
@@ -107,7 +114,7 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
                       <AnimatedCounter
                         target={current}
                         decimals={0}
-                        duration={2}
+                        duration={returned ? 0 : 2}
                         className="font-heading text-3xl md:text-5xl lg:text-6xl font-black text-brand-brown tracking-tight"
                       />
                       <span className="font-heading text-xl md:text-3xl lg:text-4xl font-medium text-brand-orange ml-1">
@@ -126,7 +133,7 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
                           <AnimatedCounter
                             target={goal}
                             decimals={0}
-                            duration={1.8}
+                            duration={returned ? 0 : 1.8}
                             className="font-bold text-brand-brown/70"
                           />{" "}
                           ₽
@@ -142,9 +149,8 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
                 <div className="relative h-12 w-full overflow-hidden rounded-full bg-brand-cream border border-brand-brown/5 p-1 shadow-inner select-none">
                   {current > 0 && (
                     <motion.div 
-                      initial={{ width: 0 }}
-                      whileInView={{ width: `${percent}%` }}
-                      viewport={{ once: true }}
+                      initial={returned ? false : { x: "calc(-100% - 8px)" }}
+                      animate={{ x: progressShown || returned ? "calc(0% - 0px)" : "calc(-100% - 8px)" }}
                       transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1] }}
                       className="h-full rounded-full bg-gradient-to-r from-brand-orange to-brand-yellow flex items-center justify-end px-4 shadow-md overflow-hidden relative min-w-[40px]"
                       style={{ width: `max(${percent}%, 40px)` }}

@@ -30,9 +30,11 @@ export function ShdkTerminal() {
       timer = window.setTimeout(step, first ? 450 : 140);
     }
 
+    let introduced = false;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        observer.disconnect();
+      element.toggleAttribute('data-visible', entry.isIntersecting);
+      if (entry.isIntersecting && !introduced) {
+        introduced = true;
         type(true);
       }
     }, { rootMargin: '0px 0px -40px 0px' });

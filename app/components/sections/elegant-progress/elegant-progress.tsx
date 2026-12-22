@@ -216,8 +216,9 @@ const ElegantProgress = ({ title, descr, partners, recentDonations = [] }: Elega
                 {/* Thick Progress Bar */}
                 <div className="relative h-14 md:h-16 lg:h-20 w-full overflow-hidden rounded-full bg-white border border-brand-brown/5 p-1.5 md:p-2 shadow-inner">
                   <motion.div
-                    initial={{ width: 0 }}
-                    animate={isProgressInView ? { width: `${percent}%` } : { width: 0 }}
+                    style={{ width: `${percent}%`, transformOrigin: "left" }}
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: isProgressInView ? 1 : 0 }}
                     transition={{ duration: 2, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
                     className="relative h-full rounded-full bg-gradient-to-r from-brand-orange via-brand-orange to-brand-yellow flex items-center justify-end px-4 overflow-hidden shadow-lg shadow-brand-orange/20"
                   >

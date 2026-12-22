@@ -2,14 +2,10 @@
 
 import type { Feature } from "../../../services/landing.service";
 
-import React, { useRef, useEffect, useMemo } from "react";
+import { useRef, useEffect, useMemo } from "react";
 import {
   motion,
-  useScroll,
-  useTransform,
-  animate,
-  useInView,
-  type MotionValue,
+  useReducedMotion,
 } from "framer-motion";
 import {
   HeartHandshake,
@@ -19,156 +15,81 @@ import {
 } from "lucide-react";
 import { renderHighlightedTitle } from "../../../utils/text-parser";
 import { FeaturesMarquee } from "../features-marquee/features-marquee";
-// import { FeaturesBlock } from "./features-block";
+import { AnimatedCounter } from "../../ui/animated-counter";
 
-// --- Typing Text Parser ---
-
-type TypingImage = { type: "img"; src: string; alt?: string };
-type TypingElement = string | TypingImage;
-
-export const parseTypingText = (text?: string, photos?: { url: string }[]): TypingElement[] => {
-  if (!text) return [];
-  
-  const result: TypingElement[] = [];
-  // Split by [IMAGE] placeholder
-  const parts = text.split("[IMAGE]");
-  let photoIndex = 0;
-
-  parts.forEach((part, index) => {
-    // 1. Process the text part: split into individual words/spaces for framer-motion typing effect
-    if (part) {
-      // Split by spaces but KEEP the spaces as separate items
-      const wordsAndSpaces = part.match(/([^ \r\n]+|[ \r\n]+)/g);
-      
-      if (wordsAndSpaces) {
-        wordsAndSpaces.forEach(item => {
-           result.push(item);
-        });
-      }
-    }
-
-    // 2. Insert the image if this isn't the final part
-    if (index < parts.length - 1 && photos && photos[photoIndex]) {
-      result.push({
-        type: "img",
-        src: photos[photoIndex].url,
-        alt: `Фото из текста ${photoIndex + 1}`
-      });
-      photoIndex++;
-    }
-  });
-
-  return result;
-};
-
-const RevealWord = ({ content, progress, range }: { content: string; progress: MotionValue<number>; range: [number, number] }) => {
-  const opacity = useTransform(progress, range, [0.15, 1]);
-  return (
-    <motion.span 
-      style={{ opacity, color: "#4A3F35" }} 
-      className="inline-block whitespace-pre transform-gpu font-heading"
-    >
-      {content}
-    </motion.span>
-  );
-};
-
-const ScrollRevealText = ({ text, progress }: { text: string; progress: MotionValue<number> }) => {
-  const words = useMemo(() => {
-    const result = Array.from(text.matchAll(/\S+|\s+/g));
-    return result.map(match => ({ content: match[0], charOffset: match.index }));
-  }, [text]);
-
-  const totalChars = text.length || 1;
-
-  return (
-    <div className="w-full">
-      {words.map((word, idx) => {
-        const start = word.charOffset / totalChars;
-        const end = Math.min(start + 0.08, 1);
-        const range: [number, number] = [start, end];
-
-        const isSpace = word.content.trim() === "";
-        if (isSpace) {
-          return <span key={idx} className="whitespace-pre font-heading">{word.content}</span>;
-        }
-
-        return (
-          <RevealWord 
-            key={idx} 
-            content={word.content} 
-            progress={progress} 
-            range={range} 
-          />
-        );
-      })}
-    </div>
-  );
-};
-
-function AnimatedCounter({ value, suffix = "", prefix = "" }: { value: number; suffix?: string; prefix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-50px" });
+function ScrollRevealText({ text }: { text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const words = useMemo(() => Array.from(text.matchAll(/\S+|\s+/g)), [text]);
 
   useEffect(() => {
-    if (inView && ref.current) {
-      const controls = animate(0, value, {
-        duration: 2.5,
-        delay: 0.2, // Faster start since it's scrolled into view
-        ease: "easeOut",
-        onUpdate(v) {
-          if (ref.current) {
-            ref.current.textContent = prefix + Math.floor(v).toString() + suffix;
-          }
-        }
-      });
-      return () => controls.stop();
+    const node = ref.current;
+    if (!node || reduced) return;
+    const spans = node.querySelectorAll("span");
+    let first = 0;
+    let furthest = 0;
+    let frame = 0;
+    function measure() {
+      frame = 0;
+      if (!node) return;
+      const { top, height } = node.getBoundingClientRect();
+      const progress = (innerHeight * 0.8 - top) / (height + innerHeight * 0.2);
+      if (progress <= furthest) return;
+      furthest = progress;
+      // Only touch words in the moving reveal band. Completed words stay visible.
+      for (let i = first; i < spans.length; i++) {
+        const span = spans[i];
+        const start = Number(span.dataset.start);
+        if (progress <= start) break;
+        const amount = Math.min(1, (progress - start) / Math.min(0.08, 1 - start));
+        span.style.opacity = String(0.15 + 0.85 * amount);
+        if (amount === 1) first = i + 1;
+      }
+      if (first === spans.length) stop();
     }
-  }, [value, inView, suffix, prefix]);
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(measure);
+    }
+    function stop() {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      observer.disconnect();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("resize", schedule);
+        schedule();
+      } else {
+        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("resize", schedule);
+        if (entry.boundingClientRect.bottom < 0) schedule();
+      }
+    });
+    observer.observe(node);
+    return stop;
+  }, [text, reduced]);
 
-  return <span ref={ref}>{prefix}0{suffix}</span>;
+  return (
+    <div ref={ref} className="w-full whitespace-pre-wrap text-[#4A3F35]">
+      {words.map(({ 0: word, index }) => word.trim() ? (
+        <span key={index} data-start={index / text.length} className="motion-safe:opacity-15">{word}</span>
+      ) : word)}
+    </div>
+  );
 }
-
-// --- About Section ---
-
 
 interface AboutProps {
   title?: string;
   descr?: string;
-  photos?: { url: string }[];
   stats?: { value?: number; suffix?: string; label?: string }[];
   features?: Feature[];
-  promo?: { title?: string; images?: { url: string }[] };
 }
 
 const About = ({ title, descr, stats, features }: AboutProps) => {
   
-  // Parallax Collage Hooks — reduced ranges on mobile
-  // Currently disabled along with the Promo Block to prevent 'Target ref is defined but not hydrated' error
-  /*
-  const collageRef = useRef(null);
-  const { scrollYProgress: collageProgress } = useScroll({
-    target: collageRef,
-    offset: ["start end", "end start"],
-  });
-
-  const y1 = useTransform(collageProgress, [0, 1], isMobile ? [40, -40] : [300, -300]);
-  const y2 = useTransform(collageProgress, [0, 1], isMobile ? [60, -60] : [500, -500]);
-  const y3 = useTransform(collageProgress, [0, 1], isMobile ? [30, -30] : [200, -300]);
-  const y4 = useTransform(collageProgress, [0, 1], isMobile ? [50, -50] : [400, -600]);
-  const collageScale = useTransform(collageProgress, [0.2, 0.8], isMobile ? [0.95, 1.05] : [0.85, 1.1]);
-  const collageOpacity = useTransform(collageProgress, [0.2, 0.5, 0.8], [0.5, 1, 0.8]);
-  */
-
-  // Text Reveal Scroll — optimized: single progress value for CSS gradient
-  const textRef = useRef(null);
-  const { scrollYProgress: textProgress } = useScroll({
-    target: textRef,
-    offset: ["start 80%", "end 60%"],
-  });
-
-  const smoothProgress = textProgress;
-
   return (
     <section id="about" className="relative bg-white pt-16 md:pt-24 lg:pt-28 pb-20 md:pb-28 lg:pb-36 overflow-hidden z-10 text-brand-brown content-auto">
       <div className="mx-auto max-w-[1400px] px-5 md:px-8 lg:px-12 relative z-20">
@@ -185,6 +106,7 @@ const About = ({ title, descr, stats, features }: AboutProps) => {
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
               transition={{ duration: 1 }}
               className="grid grid-cols-2 md:grid-cols-4 w-full max-w-5xl mx-auto gap-4 md:gap-8 lg:gap-12 mb-5 md:mb-8 lg:mb-12"
             >
@@ -198,7 +120,7 @@ const About = ({ title, descr, stats, features }: AboutProps) => {
                     })()}
                   </div>
                   <span className="font-heading lining-nums text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-black text-brand-brown group-hover:text-brand-orange transition-colors duration-500 mb-2 flex items-center justify-center text-center">
-                    <AnimatedCounter value={stat.value || 0} suffix={stat.suffix || ""} />
+                    <AnimatedCounter plain duration={2.5} target={stat.value || 0} suffix={stat.suffix || ""} />
                   </span>
                   <span className="text-xs md:text-sm uppercase tracking-[0.2em] font-bold text-brand-brown/60 text-center max-w-[150px]">
                     {stat.label}
@@ -208,78 +130,13 @@ const About = ({ title, descr, stats, features }: AboutProps) => {
             </motion.div>
           )}
 
-          {/* Text inline image reveal — optimized: single useTransform + CSS color-mix */}
-          <div ref={textRef} className="max-w-[1200px] mx-auto pb-2 md:pb-4 lg:pb-6 pt-2 md:pt-4 flex flex-col justify-center min-h-[120px] transform-gpu">
+          <div className="max-w-[1200px] mx-auto pb-2 md:pb-4 lg:pb-6 pt-2 md:pt-4 flex flex-col justify-center min-h-[120px] transform-gpu">
             <div className="font-heading text-base sm:text-lg md:text-xl lg:text-2xl leading-[1.4] lg:leading-[1.35] font-medium text-brand-brown text-center md:text-left">
               <ScrollRevealText
                 text={descr?.replace(/\[IMAGE\]/g, "") || ""}
-                progress={smoothProgress}
               />
             </div>
           </div>
-
-          {/* Refined Interactive Bento Cards - Currently disabled, preserved in FeaturesBlock */}
-          {/* <FeaturesBlock features={features} /> */}
-
-          {/* Morphing Parallax Collage: Dynamic Promo Block - Currently disabled */}
-          {/* 
-          <div ref={collageRef} className="relative w-full h-[85vh] md:h-[85vh] -mb-[5vh]">
-            <div className="sticky top-[10vh] md:top-[12vh] h-[70vh] md:h-[75vh] w-full flex items-center justify-center overflow-hidden rounded-[3rem] bg-brand-orange text-brand-cream border border-brand-brown/10 shadow-2xl">
-              
-              <motion.div style={{ scale: collageScale, opacity: collageOpacity }} className="relative z-40 text-center px-4 w-full flex flex-col items-center">
-                <h3 className="font-heading text-[10vw] sm:text-[8vw] md:text-[5vw] font-black tracking-tighter leading-[0.85] drop-shadow-2xl text-white mb-10 max-w-[8em] mx-auto">
-                  {promo?.title ? (
-                    promo.title.split(/(\*[^*]+\*)/g).map((part, i) => {
-                      if (part.startsWith("*") && part.endsWith("*")) {
-                        return <span key={i} className="italic font-bold text-brand-yellow">{part.slice(1, -1)}</span>;
-                      }
-                      return <React.Fragment key={i}>{
-                        part.split('\n').map((line, j, arr) => (
-                          <React.Fragment key={`${i}-${j}`}>
-                            {line}
-                            {j < arr.length - 1 && <br />}
-                          </React.Fragment>
-                        ))
-                      }</React.Fragment>;
-                    })
-                  ) : (
-                    <>
-                      ЖИЗНЬ БЕЗ БОЛИ,<br/>
-                      СТРАХА И <span className="italic font-bold text-brand-yellow">ОДИНОЧЕСТВА</span>
-                    </>
-                  )}
-                </h3>
-                
-                <MagneticButton
-                  onClick={() => document.getElementById("donate")?.scrollIntoView({ behavior: "smooth" })}
-                  className="bg-brand-cream text-brand-brown hover:bg-white cursor-pointer transition-all duration-300 rounded-full px-10 py-5 text-sm md:text-base font-bold uppercase tracking-widest shadow-[0_20px_40px_rgba(0,0,0,0.2)] flex items-center gap-3 overflow-hidden group"
-                >
-                  <span className="relative z-10">Помочь сейчас</span>
-                  <div className="w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center group-hover:bg-brand-orange group-hover:text-white transition-colors duration-300 relative z-10">
-                    <Heart className="w-4 h-4" />
-                  </div>
-                </MagneticButton>
-              </motion.div>
-
-              <motion.div style={{ y: y1, willChange: "transform" }} className="absolute z-10 w-[40vw] max-w-[280px] aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl rotate-[-4deg] left-[2%] md:left-[8%] top-[8%] border-[6px] border-white/30 transform-gpu">
-                <img src={promo?.images?.[0]?.url || "/images/3.webp"} className="w-full h-full object-cover grayscale-[15%] hover:grayscale-0 transition-[filter] duration-500" alt="Жизнь" loading="lazy"/>
-              </motion.div>
-
-              <motion.div style={{ y: y2, willChange: "transform" }} className="absolute z-10 w-[35vw] max-w-[240px] aspect-square rounded-[2rem] overflow-hidden shadow-2xl rotate-[5deg] right-[2%] md:right-[15%] bottom-[12%] border-[6px] border-white/30 transform-gpu">
-                <img src={promo?.images?.[1]?.url || "/images/4.webp"} className="w-full h-full object-cover grayscale-[15%] hover:grayscale-0 transition-[filter] duration-500" alt="Без боли" loading="lazy"/>
-              </motion.div>
-
-              <motion.div style={{ y: y3, willChange: "transform" }} className="absolute z-10 w-[45vw] max-w-[320px] aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl rotate-[6deg] right-[5%] md:right-[8%] top-[18%] border-[6px] border-white/30 transform-gpu">
-                <img src={promo?.images?.[2]?.url || "/images/5.webp"} className="w-full h-full object-cover grayscale-[15%] hover:grayscale-0 transition-[filter] duration-500" alt="Страха и одиночества" loading="lazy"/>
-              </motion.div>
-
-              <motion.div style={{ y: y4, willChange: "transform" }} className="absolute z-10 w-[30vw] max-w-[190px] aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl rotate-[-8deg] left-[10%] md:left-[22%] bottom-[8%] border-[6px] border-white/30 transform-gpu">
-                <img src={promo?.images?.[3]?.url || "/images/6.webp"} className="w-full h-full object-cover grayscale-[15%] hover:grayscale-0 transition-[filter] duration-500" alt="Помощь" loading="lazy"/>
-              </motion.div>
-
-            </div>
-          </div>
-          */}
 
         </div>
       </div>

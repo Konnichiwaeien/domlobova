@@ -60,6 +60,7 @@ const MorphStyles = memo(() => (
     .blob-4 { animation: morph2 14s ease-in-out infinite, float-organic-4 18s ease-in-out infinite; will-change: border-radius, transform; }
     .blob-5 { animation: morph4 11s ease-in-out infinite alternate, float-organic-1 15s ease-in-out infinite alternate; will-change: border-radius, transform; }
     .blob-6 { animation: morph5 13s ease-in-out infinite alternate-reverse, float-organic-2 17s ease-in-out infinite alternate-reverse; will-change: border-radius, transform; }
+    .lenis-scrolling #hero { --portrait-morph: paused; }
     @media (prefers-reduced-motion: no-preference) {
       .hero-intro { animation: hero-intro .9s cubic-bezier(.22,1,.36,1) backwards; }
       .hero-portrait { animation: hero-portrait 1.6s cubic-bezier(.22,1,.36,1) backwards; }
@@ -126,7 +127,7 @@ const Blob = memo(({ blob, mouseX, mouseY, isHeroInView }: {
           style={{
             width: "100%",
             height: "100%",
-            animationPlayState: isHeroInView ? "running" : "paused",
+            animationPlayState: isHeroInView ? "var(--portrait-morph, running), running" : "paused",
           }}
           className={`relative w-full h-full shadow-2xl overflow-hidden transform-gpu ${blob.blobClass}`}
         >
@@ -289,7 +290,7 @@ export const HeroTransition = ({
           {/* Featured photo blob — auto-sliding */}
           <div
             className="blob-1 overflow-hidden shadow-2xl shrink-0 relative transform-gpu"
-            style={{ width: "74vw", height: "74vw", willChange: "transform", animationPlayState: isHeroInView ? "running" : "paused" }}
+            style={{ width: "74vw", height: "74vw", willChange: "transform", animationPlayState: isHeroInView ? "var(--portrait-morph, running), running" : "paused" }}
           >
             <AnimatePresence mode="sync" initial={false}>
               <motion.div
