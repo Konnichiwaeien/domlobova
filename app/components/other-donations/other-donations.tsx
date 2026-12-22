@@ -1,11 +1,12 @@
 "use client";
 
+import { Reveal } from "../ui/reveal";
+
 import React, { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Carousel } from "../ui/carousel";
 import { Heart, Users, Bed, Home, Package, Activity, ArrowUpRight } from "lucide-react";
-import { motion } from "framer-motion";
 
 const otherDonationsData = [
   {
@@ -105,9 +106,9 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
       : otherDonationsData.map((d, i) => ({ ...d, id: `fallback-${i}`, slug: `fallback-${i}`, closed: false, imageUrl: null }));
   }, [secondaryCampaigns]);
   return (
-    <section className={`relative z-30 pt-6 md:pt-8 pb-16 md:pb-24 lg:pb-28 overflow-hidden content-auto ${transparent ? 'bg-transparent' : 'bg-white'} ${className}`}>
+    <section className={`relative z-30 pt-6 md:pt-8 pb-16 md:pb-24 lg:pb-28 overflow-hidden ${transparent ? 'bg-transparent' : 'bg-white'} ${className}`}>
       <div className="mx-auto max-w-[1400px] px-5 md:px-8 lg:px-12">
-        <div className="flex items-center justify-between mb-8 md:mb-12">
+        <Reveal stage="heading" className="flex items-center justify-between mb-8 md:mb-12">
           <h2 className="font-heading text-3xl md:text-4xl lg:text-5xl font-black text-brand-brown tracking-tighter">
             ДРУГИЕ <span className="text-brand-orange italic">СБОРЫ</span>
           </h2>
@@ -129,13 +130,9 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
               </svg>
             </button>
           </div>
-        </div>
+        </Reveal>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        <Reveal
           className="relative w-full"
         >
           <Carousel kind="campaigns" className="w-full pb-4 px-2 [&>.swiper-wrapper]:items-stretch"
@@ -250,11 +247,15 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
           </Carousel>
           
           {/* Custom Swiper Pagination outside/after the card */}
-          <div className="swiper-pagination-custom flex justify-center items-center gap-2 mt-6 py-2" />
-        </motion.div>
+          <div className={`swiper-pagination-custom flex justify-center items-center gap-2 mt-6 py-2 min-h-[26px] ${
+            mappedCampaigns.length <= 1 ? "hidden" :
+            mappedCampaigns.length === 2 ? "md:hidden" :
+            mappedCampaigns.length === 3 ? "xl:hidden" : ""
+          }`} />
+        </Reveal>
 
         {/* Bottom Call to Action: Все сборы */}
-        <div className="mt-8 md:mt-12 flex justify-center">
+        <Reveal className="mt-8 md:mt-12 flex justify-center">
           <Link
             href="/campaigns"
             className="inline-flex items-center gap-2 px-10 py-5 bg-[#E65C3D] hover:bg-[#cc492a] text-white rounded-full text-sm font-semibold uppercase tracking-widest cursor-pointer hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/30 transition-all duration-300 group"
@@ -262,7 +263,7 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
             <span>Все сборы</span>
             <span className="inline-block group-hover:translate-x-1 transition-transform ml-1">→</span>
           </Link>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -85,7 +85,7 @@ const Footer = () => {
     <>
     <footer
       id="contacts"
-      className="relative bg-brand-cream pt-12 md:pt-16 pb-8 md:pb-10 overflow-hidden text-brand-brown rounded-t-3xl md:rounded-[3rem] lg:rounded-t-[4rem] -mt-6 md:-mt-10 z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.03)] content-auto"
+      className="relative bg-brand-cream pt-12 md:pt-16 pb-8 md:pb-10 overflow-hidden text-brand-brown rounded-t-3xl md:rounded-[3rem] lg:rounded-t-[4rem] -mt-6 md:-mt-10 z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.03)]"
     >
       <div className="relative z-10 mx-auto max-w-[1400px] px-5 md:px-8 lg:px-12">
         {/* Header row: Title + Social links */}

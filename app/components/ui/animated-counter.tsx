@@ -17,6 +17,8 @@ interface AnimatedCounterProps {
   /** Locale for number formatting */
   locale?: string;
   plain?: boolean;
+  /** Keep adjacent currency symbols still while counting whole amounts. */
+  reserveIntegerWidth?: boolean;
   /** Additional className for the number span */
   className?: string;
 }
@@ -29,6 +31,7 @@ const AnimatedCounter = ({
   duration = 2,
   locale = "ru-RU",
   plain = false,
+  reserveIntegerWidth = false,
   className,
 }: AnimatedCounterProps) => {
   const ref = useRef<HTMLSpanElement>(null);
@@ -73,7 +76,14 @@ const AnimatedCounter = ({
   return (
     <span ref={ref} className={className}>
       {prefix}
-      <span ref={number}>0</span>
+      {reserveIntegerWidth ? (
+        <span className="inline-grid tabular-nums">
+          <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+            {Math.round(target).toLocaleString(locale)}
+          </span>
+          <span ref={number} className="col-start-1 row-start-1 text-left">0</span>
+        </span>
+      ) : <span ref={number}>0</span>}
       {suffix && <span>{suffix}</span>}
     </span>
   );

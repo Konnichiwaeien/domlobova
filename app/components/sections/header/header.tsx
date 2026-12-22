@@ -127,10 +127,10 @@ const Header = () => {
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? "Закрыть меню" : "Открыть меню"}
               aria-expanded={isOpen}
-              className={`flex cursor-pointer items-center justify-center rounded-full transition-[background,color,box-shadow] duration-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/50 ${
+              className={`flex cursor-pointer items-center justify-center rounded-full relative transition-[background,color] duration-500 after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:shadow-md after:transition-[opacity,box-shadow] after:duration-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/50 ${
                 isScrolled && !isOpen
-                  ? "bg-brand-orange text-white shadow-md hover:shadow-brand-orange/40 h-10 w-10 sm:h-12 sm:w-12"
-                  : "bg-brand-cream text-brand-brown hover:bg-brand-orange hover:text-white h-10 w-10 sm:h-12 sm:w-12"
+                  ? "bg-brand-orange text-white after:opacity-100 hover:after:shadow-brand-orange/40 h-10 w-10 sm:h-12 sm:w-12"
+                  : "after:opacity-0 bg-brand-cream text-brand-brown hover:bg-brand-orange hover:text-white h-10 w-10 sm:h-12 sm:w-12"
               }`}
             >
               {isOpen ? <X className={isScrolled ? "w-5 h-5" : "w-5 h-5"} /> : <Menu className={isScrolled ? "w-5 h-5" : "w-5 h-5"} />}
@@ -168,10 +168,10 @@ const Header = () => {
           <div className="flex-1 flex items-center justify-end">
             <MagneticButton
               onClick={() => setIsDonationOpen(true)}
-              className={`group flex cursor-pointer items-center gap-2 rounded-full font-bold uppercase tracking-widest transition-[background-color,color,box-shadow,scale] duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/50 hover:scale-[1.02] active:scale-[0.98] ${
+              className={`group flex cursor-pointer items-center gap-2 rounded-full font-bold uppercase tracking-widest relative transition-[background-color,color,scale] duration-300 after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:shadow-md after:transition-[opacity,box-shadow] after:duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/50 hover:scale-[1.02] active:scale-[0.98] ${
                 isScrolled && !isOpen
-                  ? "bg-brand-orange text-white hover:bg-[#cc492a] shadow-md hover:shadow-lg hover:shadow-brand-orange/20 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm"
-                  : "bg-brand-orange text-white hover:bg-[#cc492a] lg:bg-brand-cream lg:text-brand-brown lg:hover:bg-[#cc492a] hover:text-white lg:hover:text-white px-5 sm:px-7 py-2.5 sm:py-3.5 text-sm"
+                  ? "bg-brand-orange text-white hover:bg-[#cc492a] after:opacity-100 hover:after:shadow-lg hover:after:shadow-brand-orange/20 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm"
+                  : "after:opacity-0 bg-brand-orange text-white hover:bg-[#cc492a] lg:bg-brand-cream lg:text-brand-brown lg:hover:bg-[#cc492a] hover:text-white lg:hover:text-white px-5 sm:px-7 py-2.5 sm:py-3.5 text-sm"
               }`}
             >
               <Heart

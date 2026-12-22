@@ -1,10 +1,11 @@
 "use client";
 
+import { Reveal } from "../../ui/reveal";
+
 import type { Needs } from "../../../services/landing.service";
 
 import React from "react";
 import { renderHighlightedTitle } from "../../../utils/text-parser";
-import { motion } from "framer-motion";
 import { Pill, Activity, Users, Home, Music, Sparkles, Heart } from "lucide-react";
 
 
@@ -64,10 +65,10 @@ const FundsUsage = ({ data }: FundsUsageProps) => {
   return (
     <section
       id="funds"
-      className="bg-[#F9F8F6] py-16 md:py-24 lg:py-28 relative z-30 transition-colors duration-500 content-auto"
+      className="bg-[#F9F8F6] py-16 md:py-24 lg:py-28 relative z-30 transition-colors duration-500"
     >
       <div className="mx-auto max-w-[1300px] px-5 md:px-8">
-        <div className="mb-10 md:mb-16 flex flex-col md:flex-row md:items-end justify-between gap-10">
+        <Reveal stage="heading" className="mb-10 md:mb-16 flex flex-col md:flex-row md:items-end justify-between gap-10">
           <div className="max-w-3xl">
             <h2 className="font-heading text-4xl md:text-5xl lg:text-7xl font-black text-brand-brown uppercase mb-4 leading-tight">
               {renderHighlightedTitle(titleString, "text-brand-orange italic")}
@@ -76,20 +77,14 @@ const FundsUsage = ({ data }: FundsUsageProps) => {
               Ваши пожертвования помогают Дому милосердия бесперебойно работать и оказывать качественную помощь подопечным.
             </p>
           </div>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {mappedItems.map((item, idx) => {
             const Icon = icons[idx % icons.length];
             return (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.8, delay: idx * 0.12, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ boxShadow: "0px 20px 40px rgba(235,108,57,0.08)" }}
-                className="group relative bg-white rounded-4xl p-8 md:p-10 flex flex-col justify-between border border-brand-brown/5 shadow-sm overflow-hidden"
+              <Reveal key={idx} stage="card"
+                className="group relative bg-white rounded-4xl p-8 md:p-10 flex flex-col justify-between border border-brand-brown/5 shadow-sm overflow-hidden transition-shadow hover:shadow-[0_20px_40px_rgba(235,108,57,0.08)]"
               >
                 {/* Soft background glow on hover — optimized: using radial-gradient instead of expensive blur filter */}
                 <div 
@@ -120,13 +115,13 @@ const FundsUsage = ({ data }: FundsUsageProps) => {
                 <div className="absolute bottom-0 left-8 right-8 h-[3px] bg-brand-brown/5 rounded-t-lg overflow-hidden">
                    <div className="w-0 h-full bg-brand-orange group-hover:w-full transition-all duration-700 ease-out" />
                 </div>
-              </motion.div>
+              </Reveal>
             );
           })}
         </div>
 
         {/* Кнопка помочь */}
-        <div className="flex justify-center mt-10 md:mt-14">
+        <Reveal className="flex justify-center mt-10 md:mt-14">
           <button
             onClick={() => {
               window.dispatchEvent(new Event('open-donation-modal'));
@@ -135,7 +130,7 @@ const FundsUsage = ({ data }: FundsUsageProps) => {
           >
             Помочь <Heart className="w-5 h-5 fill-current" />
           </button>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

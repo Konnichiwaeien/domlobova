@@ -76,6 +76,17 @@
   opacity: calc(0.15 + var(--reveal-amount) * 0.85);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-pending]:not(:focus-within) {
+    opacity: 0;
+  }
+}
+
+/* Alpha ramp for the edges of scrolling text and donation lists. */
+.edge-fade {
+  mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAEACAYAAAByPhyYAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAIUlEQVR4nGP4////fyYGBoZRgmE0DEbD4P9oGDCMpDAAABL2BAsjGeCgAAAAAElFTkSuQmCC") center / 100% 100% no-repeat;
+}
+
 /* Lazy rendering for off-screen sections */
 @layer utilities {
   .content-auto {
@@ -206,14 +217,34 @@
   scrollbar-width: none;
   scroll-snap-type: x mandatory;
 }
+/* Match create-carousel.ts before Swiper takes over sizing. */
+[data-carousel="campaigns"] {
+  --slides: 1;
+  --slide-gap: 16px;
+}
+[data-carousel="stories"] {
+  --slides: 1.05;
+  --slide-gap: 24px;
+}
+@media (min-width: 640px) {
+  [data-carousel="stories"] { --slides: 1.3; }
+}
+@media (min-width: 768px) {
+  [data-carousel="stories"] { --slides: 1.8; }
+  [data-carousel="campaigns"] { --slides: 2.2; --slide-gap: 20px; }
+}
+@media (min-width: 1024px) {
+  [data-carousel="stories"] { --slides: 2.2; }
+}
+@media (min-width: 1280px) {
+  [data-carousel="stories"] { --slides: 2.5; }
+  [data-carousel="campaigns"] { --slides: 3; --slide-gap: 24px; }
+}
+[data-carousel]:not(.swiper-initialized) .swiper-wrapper {
+  gap: var(--slide-gap);
+}
 [data-carousel]:not(.swiper-initialized) .swiper-slide {
   scroll-snap-align: start;
   flex-shrink: 0;
-  width: 100%;
-}
-@media (min-width: 768px) {
-  [data-carousel]:not(.swiper-initialized) .swiper-slide { width: 46%; }
-}
-@media (min-width: 1280px) {
-  [data-carousel]:not(.swiper-initialized) .swiper-slide { width: 33.333%; }
+  width: calc((100% + var(--slide-gap)) / var(--slides) - var(--slide-gap));
 }

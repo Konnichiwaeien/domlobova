@@ -1,12 +1,11 @@
 "use client";
 
+import { Reveal } from "../../ui/reveal";
+
 import type { Feature } from "../../../services/landing.service";
 
 import { useRef, useEffect, useMemo } from "react";
-import {
-  motion,
-  useReducedMotion,
-} from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import {
   HeartHandshake,
   Users,
@@ -91,23 +90,19 @@ interface AboutProps {
 const About = ({ title, descr, stats, features }: AboutProps) => {
   
   return (
-    <section id="about" className="relative bg-white pt-16 md:pt-24 lg:pt-28 pb-20 md:pb-28 lg:pb-36 overflow-hidden z-10 text-brand-brown content-auto">
+    <section id="about" className="relative bg-white pt-16 md:pt-24 lg:pt-28 pb-20 md:pb-28 lg:pb-36 overflow-hidden z-10 text-brand-brown">
       <div className="mx-auto max-w-[1400px] px-5 md:px-8 lg:px-12 relative z-20">
         <div className="flex flex-col">
-          <div className="text-center mb-8 md:mb-10">
+          <Reveal stage="heading" className="text-center mb-8 md:mb-10">
 
             <h3 className="font-heading text-5xl md:text-5xl lg:text-7xl xl:text-8xl font-black text-brand-brown tracking-tighter mx-auto max-w-4xl uppercase">
               {renderHighlightedTitle(title)}
             </h3>
-          </div>
+          </Reveal>
 
           {/* Stats Section Redesigned */}
           {stats && stats.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 1 }}
+            <Reveal
               className="grid grid-cols-2 md:grid-cols-4 w-full max-w-5xl mx-auto gap-4 md:gap-8 lg:gap-12 mb-5 md:mb-8 lg:mb-12"
             >
               {stats.map((stat, idx) => (
@@ -127,7 +122,7 @@ const About = ({ title, descr, stats, features }: AboutProps) => {
                   </span>
                 </div>
               ))}
-            </motion.div>
+            </Reveal>
           )}
 
           <div className="max-w-[1200px] mx-auto pb-2 md:pb-4 lg:pb-6 pt-2 md:pt-4 flex flex-col justify-center min-h-[120px] transform-gpu">

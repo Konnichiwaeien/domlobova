@@ -1,5 +1,7 @@
 "use client";
 
+import { Reveal } from "../../ui/reveal";
+
 import { useMemo } from "react";
 import Image from "next/image";
 import { Carousel } from "../../ui/carousel";
@@ -78,11 +80,11 @@ const Stories = ({ stories: customStories }: StoriesProps) => {
   return (
     <section
       id="stories"
-      className="relative bg-white py-16 md:py-24 lg:py-28 overflow-hidden content-auto"
+      className="relative bg-white py-16 md:py-24 lg:py-28 overflow-hidden"
     >
       <div className="mx-auto max-w-[1400px] px-5 md:px-8 lg:px-12">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8 md:mb-12">
+        <Reveal stage="heading" className="flex items-center justify-between mb-8 md:mb-12">
           <h2 className="font-heading text-4xl md:text-5xl lg:text-7xl font-black text-brand-brown uppercase">
             Истории{" "}
             <br />
@@ -106,63 +108,65 @@ const Stories = ({ stories: customStories }: StoriesProps) => {
               </svg>
             </button>
           </div>
-        </div>
+        </Reveal>
 
         {/* Swiper */}
-        <Carousel kind="stories" className="w-full [&>.swiper-wrapper]:items-stretch"
-        >
-          {stories.map((story, idx) => (
-            <div key={idx} className="swiper-slide h-auto! flex">
-              <div className="flex flex-col w-full h-full overflow-hidden rounded-2xl md:rounded-[3rem] bg-white border border-brand-brown/10">
-                {/* Image */}
-                <div className="relative h-64 md:h-80 w-full shrink-0">
-                  <Image
-                    src={story.img}
-                    alt={story.name}
-                    fill
-                    sizes="(max-width: 768px) 95vw, (max-width: 1024px) 55vw, 40vw"
-                    quality={85}
-                    loading="lazy"
-                    className="object-cover"
-                  />
-                </div>
-
-                {/* Text content */}
-                <div className="flex flex-col flex-1 p-5 md:p-6 lg:p-8">
-                  <div
-                    className={`mb-2 md:mb-3 self-start rounded-full ${story.color} px-4 py-1.5 md:px-5 md:py-2 text-xs md:text-sm font-bold uppercase tracking-widest text-brand-brown shadow-sm`}
-                  >
-                    {story.age}
+        <Reveal>
+          <Carousel kind="stories" className="w-full [&>.swiper-wrapper]:items-stretch"
+          >
+            {stories.map((story, idx) => (
+              <div key={idx} className="swiper-slide h-auto! flex">
+                <div className="flex flex-col w-full h-full overflow-hidden rounded-2xl md:rounded-[3rem] bg-white border border-brand-brown/10">
+                  {/* Image */}
+                  <div className="relative h-64 md:h-80 w-full shrink-0">
+                    <Image
+                      src={story.img}
+                      alt={story.name}
+                      fill
+                      sizes="(max-width: 768px) 95vw, (max-width: 1024px) 55vw, 40vw"
+                      quality={85}
+                      loading="lazy"
+                      className="object-cover"
+                    />
                   </div>
 
-                  <h3 className="mb-2 md:mb-3 font-heading text-xl md:text-2xl lg:text-3xl font-bold text-brand-brown">
-                    {story.name}
-                  </h3>
-
-                  <p className="text-sm md:text-base font-medium leading-relaxed text-brand-brown-light italic mb-3 md:mb-4">
-                    «{story.quote}»
-                  </p>
-
-                  {/* Separator */}
-                  <div className="flex items-center gap-3 mb-3 opacity-60">
-                    <div className="w-8 md:w-12 h-[2px] bg-brand-orange/40 rounded-full" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-brand-orange/40" />
-                    <div className="w-8 md:w-12 h-[2px] bg-brand-orange/40 rounded-full" />
-                  </div>
-
-                  <div className="relative flex-1 min-h-0 overflow-hidden">
-                    <div data-lenis-prevent="true" className="h-40 md:h-48 overflow-y-auto pr-2 custom-scrollbar">
-                      <p className="text-sm md:text-base leading-relaxed text-brand-brown-light/70 pb-4">
-                        {story.story}
-                      </p>
+                  {/* Text content */}
+                  <div className="flex flex-col flex-1 p-5 md:p-6 lg:p-8">
+                    <div
+                      className={`mb-2 md:mb-3 self-start rounded-full ${story.color} px-4 py-1.5 md:px-5 md:py-2 text-xs md:text-sm font-bold uppercase tracking-widest text-brand-brown shadow-sm`}
+                    >
+                      {story.age}
                     </div>
-                    <div className="absolute bottom-0 left-0 right-2 h-8 bg-linear-to-t from-white to-transparent pointer-events-none" />
+
+                    <h3 className="mb-2 md:mb-3 font-heading text-xl md:text-2xl lg:text-3xl font-bold text-brand-brown">
+                      {story.name}
+                    </h3>
+
+                    <p className="text-sm md:text-base font-medium leading-relaxed text-brand-brown-light italic mb-3 md:mb-4">
+                      «{story.quote}»
+                    </p>
+
+                    {/* Separator */}
+                    <div className="flex items-center gap-3 mb-3 opacity-60">
+                      <div className="w-8 md:w-12 h-[2px] bg-brand-orange/40 rounded-full" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-brand-orange/40" />
+                      <div className="w-8 md:w-12 h-[2px] bg-brand-orange/40 rounded-full" />
+                    </div>
+
+                    <div className="relative flex-1 min-h-0 overflow-hidden">
+                      <div data-lenis-prevent="true" className="h-40 md:h-48 overflow-y-auto pr-2 custom-scrollbar">
+                        <p className="text-sm md:text-base leading-relaxed text-brand-brown-light/70 pb-4">
+                          {story.story}
+                        </p>
+                      </div>
+                      <div className="absolute bottom-0 left-0 right-2 h-8 edge-fade -scale-y-100 bg-white pointer-events-none" />
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </Carousel>
+            ))}
+          </Carousel>
+        </Reveal>
       </div>
     </section>
   );

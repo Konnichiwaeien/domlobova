@@ -1,0 +1,15 @@
+/* Pre-sampled 512 x 1 gradients avoid GPU shader compilation on first scroll.
+   Fill: in OKLab, #EB6C39 at 0–50%, #ECA42A at 100%.
+   Highlight: white at 0/5/30/45/30/5/0% alpha at 0/15/40/50/60/85/100%. */
+.fill {
+  background: var(--brand-orange) url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAABCAYAAACouxZ2AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAVUlEQVR4nGN8nWP5n2EUjIJRMLIBIyn8/2Towa2GEa+e/1SzB5P/n/rmgsUImEuyXf+pZA4es0gy+z/1w4gks/7Tz+0MWOwkWh+pfiQhnkk2H3uYAQAJsxG7TtFfDAAAAABJRU5ErkJggg==") center / 100% 100% no-repeat;
+}
+
+.highlight {
+  background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAABCAYAAACouxZ2AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAQUlEQVR4nGP8//8/AxJgROaMiuMNB8ZhQg8GNwxFmpEIPilqB4oPA/+R8GDmE6t2lCY+HIZTWKGzkcGoOANqOAAAs6N0/0zKNOAAAAAASUVORK5CYII=") center / 100% 100% no-repeat;
+}
+
+/* Shared radial alpha mask: 20% at the center, transparent at 70% of the diagonal radius. */
+.glow {
+  mask: url("./glow.png") center / 100% 100% no-repeat;
+}
