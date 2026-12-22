@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useDialog } from '../use-dialog';
+import { DialogBackdrop } from '../dialog-backdrop';
 
 interface LegalModalProps {
   isOpen: boolean;
@@ -19,21 +20,14 @@ export const LegalModal = ({ isOpen, onClose, title, children }: LegalModalProps
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
+        <div
           className="fixed inset-0 z-99999 flex items-center justify-center p-4 md:p-8"
           ref={dialog} role="dialog" aria-modal="true" aria-label={title}
           data-lenis-prevent
           onWheel={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}
         >
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={onClose}
-          />
+          <DialogBackdrop onClose={onClose} />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -62,7 +56,7 @@ export const LegalModal = ({ isOpen, onClose, title, children }: LegalModalProps
               {children}
             </div>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>,
     document.body

@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { FormDonation } from "../../form-donation";
 import { useDialog } from "../use-dialog";
+import { DialogBackdrop } from "../dialog-backdrop";
 
 interface DonationModalProps {
   isOpen: boolean;
@@ -18,15 +19,12 @@ export const DonationModal = ({ isOpen, onClose, campaignId, campaignTitle }: Do
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, pointerEvents: "none" }}
-          transition={{ duration: 0.3 }}
+          exit={{ pointerEvents: "none" }}
           className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-10"
           ref={dialog} role="dialog" aria-modal="true" aria-label="Пожертвование"
           data-lenis-prevent
         >
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <DialogBackdrop onClose={onClose} />
           <motion.div
             initial={{ opacity: 0, y: 40, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import useWindowSize from 'react-use/lib/useWindowSize';
 import { Heart } from 'lucide-react';
 import { useDialog } from '../use-dialog';
+import { DialogBackdrop } from '../dialog-backdrop';
 
 const Confetti = dynamic(() => import('react-confetti'), { ssr: false });
 
@@ -25,16 +26,12 @@ export const SuccessModal = () => {
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, pointerEvents: "none" }}
-          transition={{ duration: 0.3 }}
+          exit={{ pointerEvents: "none" }}
           className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-10"
           ref={dialog} role="dialog" aria-modal="true" aria-label="Результат пожертвования"
           data-lenis-prevent
         >
-          {/* Backdrop overlay for closing */}
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
+          <DialogBackdrop onClose={() => setIsOpen(false)} />
           
           <Confetti
             width={width}
