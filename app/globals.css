@@ -199,3 +199,21 @@
   animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+
+/* Keep the server-rendered cards scrollable until Swiper is ready. */
+[data-carousel]:not(.swiper-initialized) {
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+[data-carousel]:not(.swiper-initialized) .swiper-slide {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+  width: 100%;
+}
+@media (min-width: 768px) {
+  [data-carousel]:not(.swiper-initialized) .swiper-slide { width: 46%; }
+}
+@media (min-width: 1280px) {
+  [data-carousel]:not(.swiper-initialized) .swiper-slide { width: 33.333%; }
+}

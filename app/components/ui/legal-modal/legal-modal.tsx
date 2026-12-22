@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useLenis } from 'lenis/react';
+import { useDialog } from '../use-dialog';
 
 interface LegalModalProps {
   isOpen: boolean;
@@ -14,51 +13,8 @@ interface LegalModalProps {
 }
 
 export const LegalModal = ({ isOpen, onClose, title, children }: LegalModalProps) => {
-  const contentRef = useRef<HTMLDivElement>(null);
-  const lenis = useLenis();
-  const lenisRef = useRef(lenis);
-  const onCloseRef = useRef(onClose);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => { lenisRef.current = lenis; });
-  useEffect(() => { onCloseRef.current = onClose; });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Keyboard — Escape to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [isOpen]);
-
-  // Scroll lock — same mechanism as DonationModal to avoid conflicts
-  useEffect(() => {
-    if (!isOpen) return;
-
-    lenisRef.current?.stop();
-    document.documentElement.classList.add("scroll-locked");
-
-    const blockWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest("[data-lenis-prevent]")) return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    window.addEventListener("wheel", blockWheel, { passive: false, capture: true });
-
-    return () => {
-      window.removeEventListener("wheel", blockWheel, true);
-      document.documentElement.classList.remove("scroll-locked");
-      lenisRef.current?.start();
-    };
-  }, [isOpen]);
-
-  if (!mounted) return null;
+  const dialog = useDialog(isOpen, onClose);
+  if (typeof document === 'undefined') return null;
 
   return createPortal(
     <AnimatePresence>
@@ -69,6 +25,7 @@ export const LegalModal = ({ isOpen, onClose, title, children }: LegalModalProps
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           className="fixed inset-0 z-99999 flex items-center justify-center p-4 md:p-8"
+          ref={dialog} role="dialog" aria-modal="true" aria-label={title}
           data-lenis-prevent
           onWheel={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}
@@ -89,7 +46,7 @@ export const LegalModal = ({ isOpen, onClose, title, children }: LegalModalProps
               <h3 className="font-heading text-xl md:text-2xl font-black text-brand-brown pr-8 leading-tight">
                 {title}
               </h3>
-              <button
+              <button type="button" aria-label="Закрыть"
                 onClick={onClose}
                 className="w-10 h-10 rounded-full bg-brand-cream flex items-center justify-center hover:bg-brand-orange hover:text-white transition-colors cursor-pointer shrink-0"
               >
@@ -99,7 +56,6 @@ export const LegalModal = ({ isOpen, onClose, title, children }: LegalModalProps
 
             {/* Content */}
             <div
-              ref={contentRef}
               data-lenis-prevent
               className="overflow-y-auto px-8 pb-8 text-sm md:text-base text-brand-brown leading-relaxed legal-content overscroll-contain"
             >

@@ -17,7 +17,13 @@ const ScrollToTop = () => {
       throttle(() => {
         const y = window.scrollY;
         if (y > SHOW_THRESHOLD) {
-          setIsVisible(true);
+          // On narrow screens the fixed button can cover the form or footer links.
+          const overlaps = window.innerWidth < 768 &&
+            Array.from(document.querySelectorAll("#donate, main form, footer")).some(element => {
+              const { top, bottom } = element.getBoundingClientRect();
+              return top < window.innerHeight - 24 && bottom > window.innerHeight - 72;
+            });
+          setIsVisible(!overlaps);
         } else if (y < HIDE_THRESHOLD) {
           setIsVisible(false);
         }
@@ -26,8 +32,14 @@ const ScrollToTop = () => {
   );
 
   useEffect(() => {
+    // Lazy form content can move under the button after scrolling has stopped.
+    const observer = new ResizeObserver(() => handleScroll());
+    document.querySelectorAll("main, #donate, footer").forEach(element => observer.observe(element));
+    window.addEventListener("resize", handleScroll);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
+      window.removeEventListener("resize", handleScroll);
+      observer.disconnect();
       handleScroll.cancel();
       window.removeEventListener("scroll", handleScroll);
     };

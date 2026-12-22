@@ -1,10 +1,11 @@
 "use client";
+import Image from "next/image";
 
 import { motion } from "framer-motion";
 import { HeartHandshake, ShieldCheck, Users, Star, ArrowRight } from "lucide-react";
 
 interface FeaturesBlockProps {
-  features?: any[];
+  features?: import("../../../services/landing.service").Feature[];
 }
 
 const FeaturesBlock = ({ features }: FeaturesBlockProps) => {
@@ -40,7 +41,7 @@ const FeaturesBlock = ({ features }: FeaturesBlockProps) => {
 
               {/* Background Image Always Visible */}
               <div className="absolute inset-0 z-0 overflow-hidden rounded-2xl md:rounded-[2.5rem] pointer-events-none transform-gpu">
-                <img
+                <Image fill sizes="(max-width: 767px) 100vw, 50vw"
                   src={imgSrc}
                   className="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] select-none"
                   alt={feature.title}

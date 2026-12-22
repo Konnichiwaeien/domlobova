@@ -1,35 +1,32 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import Image from "next/image";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/navigation";
+import { Carousel } from "../../ui/carousel";
+
+import type { Story } from "../../../services/landing.service";
 
 interface StoriesProps {
-  stories?: any[];
+  stories?: Story[];
 }
 
+const defaultStyling = [
+  { color: "bg-brand-yellow/30" },
+  { color: "bg-brand-orange-light/30" },
+  { color: "bg-brand-blue-light/30" },
+];
+
+const getAgeString = (age?: number) => {
+  if (!age) return "";
+  const n = Math.abs(age) % 100;
+  const n1 = n % 10;
+  if (n > 10 && n < 20) return `${age} лет`;
+  if (n1 > 1 && n1 < 5) return `${age} года`;
+  if (n1 === 1) return `${age} год`;
+  return `${age} лет`;
+};
+
 const Stories = ({ stories: customStories }: StoriesProps) => {
-  const [isBeginning, setIsBeginning] = useState(true);
-  const [isEnd, setIsEnd] = useState(false);
-
-  const defaultStyling = [
-    { color: "bg-brand-yellow/30" },
-    { color: "bg-brand-orange-light/30" },
-    { color: "bg-brand-blue-light/30" },
-  ];
-
-  const getAgeString = (age?: number) => {
-    if (!age) return "";
-    let n = Math.abs(age) % 100;
-    let n1 = n % 10;
-    if (n > 10 && n < 20) return `${age} лет`;
-    if (n1 > 1 && n1 < 5) return `${age} года`;
-    if (n1 === 1) return `${age} год`;
-    return `${age} лет`;
-  };
 
   const stories = useMemo(() => {
     if (customStories && customStories.length > 0) {
@@ -95,7 +92,6 @@ const Stories = ({ stories: customStories }: StoriesProps) => {
             <button
               aria-label="Предыдущая история"
               className="stories-prev w-12 h-12 rounded-full border border-brand-brown/10 flex items-center justify-center text-brand-brown hover:bg-brand-orange hover:text-white hover:border-brand-orange transition-all duration-300 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-brand-brown disabled:hover:border-brand-brown/10 disabled:cursor-not-allowed"
-              disabled={isBeginning}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -104,7 +100,6 @@ const Stories = ({ stories: customStories }: StoriesProps) => {
             <button
               aria-label="Следующая история"
               className="stories-next w-12 h-12 rounded-full border border-brand-brown/10 flex items-center justify-center text-brand-brown hover:bg-brand-orange hover:text-white hover:border-brand-orange transition-all duration-300 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-brand-brown disabled:hover:border-brand-brown/10 disabled:cursor-not-allowed"
-              disabled={isEnd}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -114,33 +109,10 @@ const Stories = ({ stories: customStories }: StoriesProps) => {
         </div>
 
         {/* Swiper */}
-        <Swiper
-          modules={[Navigation]}
-          navigation={{
-            prevEl: ".stories-prev",
-            nextEl: ".stories-next",
-          }}
-          spaceBetween={24}
-          slidesPerView={1.05}
-          breakpoints={{
-            640: { slidesPerView: 1.3 },
-            768: { slidesPerView: 1.8 },
-            1024: { slidesPerView: 2.2 },
-            1280: { slidesPerView: 2.5 },
-          }}
-          grabCursor={true}
-          onSlideChange={(swiper) => {
-            setIsBeginning(swiper.isBeginning);
-            setIsEnd(swiper.isEnd);
-          }}
-          onBeforeInit={(swiper) => {
-            setIsBeginning(swiper.isBeginning);
-            setIsEnd(swiper.isEnd);
-          }}
-          className="w-full [&>.swiper-wrapper]:items-stretch"
+        <Carousel kind="stories" className="w-full [&>.swiper-wrapper]:items-stretch"
         >
           {stories.map((story, idx) => (
-            <SwiperSlide key={idx} className="h-auto! flex">
+            <div key={idx} className="swiper-slide h-auto! flex">
               <div className="flex flex-col w-full h-full overflow-hidden rounded-2xl md:rounded-[3rem] bg-white border border-brand-brown/10">
                 {/* Image */}
                 <div className="relative h-64 md:h-80 w-full shrink-0">
@@ -188,9 +160,9 @@ const Stories = ({ stories: customStories }: StoriesProps) => {
                   </div>
                 </div>
               </div>
-            </SwiperSlide>
+            </div>
           ))}
-        </Swiper>
+        </Carousel>
       </div>
     </section>
   );

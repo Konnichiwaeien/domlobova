@@ -1,10 +1,11 @@
 "use client";
+import Image from "next/image";
 
 import React from "react";
 import { renderHighlightedTitle } from "../../../utils/text-parser";
 
 interface FundsUsageCardsProps {
-  data?: any;
+  data?: import("../../../services/landing.service").Needs | import("../../../services/landing.service").Needs[];
 }
 
 const FundsUsageCards = ({ data }: FundsUsageCardsProps) => {
@@ -74,7 +75,7 @@ const FundsUsageCards = ({ data }: FundsUsageCardsProps) => {
   const innerNeeds = blockData?.needs || [];
 
   const mappedItems = innerNeeds && innerNeeds.length > 0
-    ? innerNeeds.map((need: any, idx: number) => ({
+    ? innerNeeds.map((need, idx) => ({
         title: need.title || "",
         num: String(idx + 1).padStart(2, '0'),
         desc: need.descr || "",
@@ -102,7 +103,7 @@ const FundsUsageCards = ({ data }: FundsUsageCardsProps) => {
         </div>
 
         <div className="relative pb-0">
-          {mappedItems.map((item: any, idx: number) => (
+          {mappedItems.map((item, idx) => (
             <div
               key={idx}
               className={`group sticky ${item.top} mb-6 md:mb-10 overflow-hidden rounded-2xl md:rounded-[3rem] ${item.color} shadow-[0_15px_40px_rgba(0,0,0,0.06)] h-auto md:h-[480px] transition-transform duration-500 transform-gpu`}
@@ -135,7 +136,7 @@ const FundsUsageCards = ({ data }: FundsUsageCardsProps) => {
 
                 <div className="relative w-full md:w-1/2 h-[200px] md:h-full p-3 md:p-5 lg:p-8">
                   <div className="w-full h-full rounded-[2rem] md:rounded-[2.5rem] overflow-hidden shadow-2xl relative">
-                    <img
+                    <Image fill sizes="(max-width: 767px) 100vw, 50vw"
                       src={item.img}
                       alt={item.title}
                       loading="lazy"

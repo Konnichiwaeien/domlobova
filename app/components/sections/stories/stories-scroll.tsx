@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useMemo } from "react";
+import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
 
 interface StoriesProps {
-  stories?: any[];
+  stories?: import("../../../services/landing.service").Story[];
 }
 
 const Stories = ({ stories: customStories }: StoriesProps) => {
@@ -26,8 +26,8 @@ const Stories = ({ stories: customStories }: StoriesProps) => {
 
   const getAgeString = (age?: number) => {
     if (!age) return "";
-    let n = Math.abs(age) % 100;
-    let n1 = n % 10;
+    const n = Math.abs(age) % 100;
+    const n1 = n % 10;
     if (n > 10 && n < 20) return `${age} лет`;
     if (n1 > 1 && n1 < 5) return `${age} года`;
     if (n1 === 1) return `${age} год`;

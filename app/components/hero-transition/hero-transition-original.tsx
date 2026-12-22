@@ -1,6 +1,7 @@
 "use client";
+import Image from "next/image";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart } from "lucide-react";
 import { useLenis } from "lenis/react";
@@ -24,7 +25,7 @@ interface HeroTransitionProps {
   titleTop?: string;
   titleBottom?: string;
   heroDescription?: string;
-  heroPhotos?: any[];
+  heroPhotos?: { url: string }[];
 }
 
 export const HeroTransition = ({
@@ -80,7 +81,7 @@ export const HeroTransition = ({
                 transition={{ duration: 1.2, ease: "easeInOut" }}
                 className="absolute inset-0"
               >
-                <img
+                <Image fill sizes="(max-width: 767px) 100vw, 50vw"
                   src={photosToUse[currentSlide]}
                   alt=""
                   className="w-full h-full object-cover"

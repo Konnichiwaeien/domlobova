@@ -1,5 +1,7 @@
 "use client";
 
+import type { Feature } from "../../../services/landing.service";
+
 import { memo, useRef } from "react";
 import Image from "next/image";
 import { HeartHandshake, ShieldCheck, Users, Star, ArrowRight } from "lucide-react";
@@ -16,8 +18,9 @@ const MarqueeStyles = memo(() => (
 ));
 MarqueeStyles.displayName = "MarqueeStyles";
 
+
 interface FeaturesMarqueeProps {
-  features?: any[];
+  features?: Feature[];
 }
 
 const FeaturesMarquee = ({ features }: FeaturesMarqueeProps) => {
@@ -77,10 +80,11 @@ const FeaturesMarquee = ({ features }: FeaturesMarqueeProps) => {
             return (
               <div
                 key={idx}
+                aria-hidden={idx >= displayFeatures.length}
                 className={`relative h-[280px] w-[400px] md:h-[300px] md:w-[460px] shrink-0 overflow-hidden rounded-2xl md:rounded-[2rem] border border-brand-brown/5 group cursor-pointer ${style.bgColor} transform-gpu`}
               >
                 <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none transform-gpu">
-                  <img
+                  <Image fill sizes="(max-width: 767px) 400px, 460px"
                     src={imgSrc}
                     className="absolute inset-0 w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] select-none opacity-90 transform-gpu"
                     alt={feature.title}

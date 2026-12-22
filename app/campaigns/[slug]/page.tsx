@@ -1,18 +1,18 @@
 import { Metadata } from "next";
+import { campaignUrl, siteOrigin } from "../../site";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Sparkles, Calendar, HeartHandshake, ShieldCheck } from "lucide-react";
+import { Sparkles, Calendar, HeartHandshake } from "lucide-react";
 
 import { SmoothScroll } from "../../components/ui/smooth-scroll";
 import { ScrollToTop } from "../../components/ui/scroll-to-top";
 import { Header } from "../../components/sections/header";
 import { Footer } from "../../components/sections/footer";
-import { FormDonation } from "../../components/form-donation";
+import { CampaignForm } from "./campaign-form";
 import { OtherDonations } from "../../components/other-donations";
 import { ProgressTabs } from "./progress-tabs";
 import { CompletedCard } from "./completed-card";
-import { Breadcrumbs } from "../../components/ui/breadcrumbs";
 import { getCampaignData, getLandingData } from "../../services/landing.service";
 import { getRecentDonationsForCampaign } from "../../services/donation.service";
 
@@ -32,7 +32,7 @@ function resolveImageUrl(url?: string): string {
     try {
       const host = new URL(apiUrl).origin;
       return `${host}${url}`;
-    } catch (e) {
+    } catch {
       return apiUrl.replace(/\/api$/, '') + url;
     }
   }
@@ -69,12 +69,15 @@ export async function generateMetadata({ params }: CampaignPageProps): Promise<M
 
   const title = `${campaign.name} — Благотворительный фонд Дом Лобова`;
   const description = campaign.descr ? campaign.descr.substring(0, 160) + "..." : "Страница сбора средств благотворительного фонда.";
-  const imageUrl = campaign.image?.url ? resolveImageUrl(campaign.image.url) : "https://domlobova.ru/logo-dark.svg";
+  const imageUrl = campaign.image?.url ? resolveImageUrl(campaign.image.url) : siteOrigin + "/logo-dark.svg";
+  const canonical = campaignUrl(campaign.slug || campaign.documentId || slug);
 
   return {
     title,
     description,
+    alternates: { canonical },
     openGraph: {
+      url: canonical,
       title,
       description,
       images: [
@@ -129,7 +132,6 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
   // Split description paragraphs to show the first paragraph as the intro, and remaining paragraphs in the details section
   const paragraphs = campaign.descr ? campaign.descr.split("\n").map((p: string) => p.trim()).filter(Boolean) : [];
   const introParagraph = paragraphs[0] || '';
-  const detailParagraphs = paragraphs.slice(1);
 
   return (
     <SmoothScroll>
@@ -157,7 +159,7 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
             </div>
 
             {/* Main Content Layout Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-y-10 lg:gap-x-12 items-start">
               
               {/* Left Column: Campaign Details (7/12 cols) */}
               <div className="lg:col-span-7 xl:col-span-7 space-y-8 md:space-y-10">
@@ -233,8 +235,10 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
                   </div>
                 )}
 
-                {/* Mobile/Tablet Widget: Form or Celebratory Card rendered immediately after image */}
-                <div className="lg:hidden">
+              </div>
+
+              {/* One form keeps the selected amount when the viewport changes. */}
+              <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-28">
                   {isCompleted ? (
                     <CompletedCard 
                       campaignName={campaign.name} 
@@ -242,18 +246,21 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
                       donationsCount={donations.length} 
                     />
                   ) : (
-                    <FormDonation 
-                      initialCampaignId={campaign.documentId || String(campaign.id)} 
-                      initialCampaignTitle={campaign.name}
-                      isSidebar={true}
-                      title="Поддержать сбор"
-                      className="shadow-2xl shadow-brand-brown/10"
+                    <CampaignForm
+                      id={campaign.documentId || String(campaign.id)}
+                      name={campaign.name}
                     />
                   )}
                 </div>
 
+              <div className="lg:col-span-7 space-y-8 md:space-y-10 content-auto">
                 {/* Progress Card Section - Integrates the Two-Tab Interactive Component */}
-                <ProgressTabs campaign={campaign} donations={donations} />
+                <ProgressTabs
+                  campaign={{ goal: campaign.goal, current: campaign.current }}
+                  donations={donations.map(({ id, amount, createdAt, donorName, isRecurring, isAnonymous }) =>
+                    ({ id, amount, createdAt, donorName, isRecurring, isAnonymous })
+                  )}
+                />
 
                 {/* Polished Card-Styled Description details */}
                 <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-brand-brown/5 p-4 md:p-10 shadow-[0_20px_50px_rgba(74,63,53,0.04)] space-y-6 md:space-y-8 relative overflow-hidden">
@@ -261,9 +268,9 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
                     <div className="w-12 h-12 rounded-2xl bg-brand-orange-light/20 border border-brand-orange/30 flex items-center justify-center shrink-0 shadow-xs">
                       <HeartHandshake className="w-6 h-6 text-brand-orange" />
                     </div>
-                    <h3 className="font-heading text-2xl md:text-3xl font-black text-brand-brown tracking-tight uppercase">
+                    <h2 className="font-heading text-2xl md:text-3xl font-black text-brand-brown tracking-tight uppercase">
                       О проекте
-                    </h3>
+                    </h2>
                   </div>
 
                   <div className="relative pl-0 border-l-0 md:pl-6 md:border-l-3 md:border-brand-orange/40 text-[13px] sm:text-sm md:text-lg text-brand-brown-light font-medium leading-relaxed space-y-4">
@@ -283,25 +290,6 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
 
               </div>
 
-              {/* Right Column: Donation Widget or Completed Celebration Card (5/12 cols, sticky on large viewports, hidden on mobile/tablet) */}
-              <div className="hidden lg:block lg:col-span-5 xl:col-span-5 lg:sticky lg:top-28">
-                {isCompleted ? (
-                  <CompletedCard 
-                    campaignName={campaign.name} 
-                    goalAmount={campaign.goal || campaign.current || 0} 
-                    donationsCount={donations.length} 
-                  />
-                ) : (
-                  <FormDonation 
-                    initialCampaignId={campaign.documentId || String(campaign.id)} 
-                    initialCampaignTitle={campaign.name}
-                    isSidebar={true}
-                    title="Поддержать сбор"
-                    className="shadow-2xl shadow-brand-brown/10"
-                  />
-                )}
-              </div>
-
             </div>
 
           </div>
@@ -314,7 +302,7 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
               </div>
               <OtherDonations 
                 campaigns={landing.campaigns.campaigns.filter(
-                  (c: any) => 
+                  (c) =>
                     c.documentId !== campaign.documentId && 
                     c.id !== campaign.id && 
                     c.slug !== campaign.slug

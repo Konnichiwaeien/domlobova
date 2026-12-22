@@ -1,23 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence, useInView } from "framer-motion";
 import { HeartHandshake, ShieldCheck, TrendingUp, RefreshCw, Hand, Heart } from "lucide-react";
 import { AnimatedCounter } from "../../components/ui/animated-counter";
 import { DonationRecord } from "../../services/donation.service";
 
 interface ProgressTabsProps {
-  campaign: {
-    id: number;
-    documentId?: string;
-    name?: string;
-    descr?: string;
-    current?: number;
-    goal?: number;
-    closed?: boolean;
-    primary?: boolean;
-  };
-  donations: DonationRecord[];
+  campaign: { current?: number; goal?: number };
+  donations: Pick<DonationRecord, "id" | "amount" | "createdAt" | "donorName" | "isAnonymous" | "isRecurring">[];
 }
 
 const getTimeAgo = (dateString: string) => {
@@ -43,14 +34,16 @@ const getDonorIcon = (idx: number) => {
 
 export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
   const [activeTab, setActiveTab] = useState<"progress" | "donations">("progress");
-  const [mounted, setMounted] = useState(false);
+  const section = useRef<HTMLDivElement>(null);
+  const visible = useInView(section);
+  const showTimes = visible && activeTab === "donations";
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    setMounted(true);
+    if (!showTimes) return;
     const interval = setInterval(() => setTick((t) => t + 1), 30_000);
     return () => clearInterval(interval);
-  }, []);
+  }, [showTimes]);
 
   const goal = Number(campaign.goal) || 0;
   const current = Number(campaign.current) || 0;
@@ -58,7 +51,7 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
   const displayPercent = Math.round(percent);
 
   return (
-    <div className="bg-white rounded-2xl md:rounded-[2.5rem] border border-brand-brown/5 shadow-[0_20px_50px_rgba(74,63,53,0.04)] overflow-hidden flex flex-col">
+    <div ref={section} className="bg-white rounded-2xl md:rounded-[2.5rem] border border-brand-brown/5 shadow-[0_20px_50px_rgba(74,63,53,0.04)] overflow-hidden flex flex-col">
       
       {/* Dynamic Tab Switchers (Capsule Style matching the Form) */}
       <div className="flex justify-center bg-brand-cream/10 pt-6 pb-3 px-3 md:pt-8 md:px-6 shrink-0 relative z-10">
@@ -94,7 +87,7 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
 
       {/* Tab Contents with a stable height to completely prevent vertical layout jumps and clipping */}
       <div className="p-5 md:p-6 h-[380px] sm:h-[300px] flex flex-col justify-start overflow-hidden relative">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           {activeTab === "progress" ? (
             <motion.div
               key="progress"
@@ -150,7 +143,8 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
                   {current > 0 && (
                     <motion.div 
                       initial={{ width: 0 }}
-                      animate={{ width: `${percent}%` }}
+                      whileInView={{ width: `${percent}%` }}
+                      viewport={{ once: true }}
                       transition={{ duration: 1.5, ease: [0.22, 1, 0.36, 1] }}
                       className="h-full rounded-full bg-gradient-to-r from-brand-orange to-brand-yellow flex items-center justify-end px-4 shadow-md overflow-hidden relative min-w-[40px]"
                       style={{ width: `max(${percent}%, 40px)` }}
@@ -188,7 +182,7 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
                     <ShieldCheck className="w-5 h-5 text-brand-orange" />
                   </div>
                   <div>
-                    <h4 className="text-xs md:text-sm font-black text-brand-brown uppercase tracking-wider">Безопасный взнос</h4>
+                    <h3 className="text-xs md:text-sm font-black text-brand-brown uppercase tracking-wider">Безопасный взнос</h3>
                     <p className="text-[10px] md:text-xs text-brand-brown-light font-medium mt-0.5">Все транзакции шифруются и защищены CloudPayments.</p>
                   </div>
                 </div>
@@ -198,7 +192,7 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
                     <HeartHandshake className="w-5 h-5 text-brand-orange" />
                   </div>
                   <div>
-                    <h4 className="text-xs md:text-sm font-black text-brand-brown uppercase tracking-wider">Адресная помощь</h4>
+                    <h3 className="text-xs md:text-sm font-black text-brand-brown uppercase tracking-wider">Адресная помощь</h3>
                     <p className="text-[10px] md:text-xs text-brand-brown-light font-medium mt-0.5">Средства поступают непосредственно на данный сбор.</p>
                   </div>
                 </div>
@@ -241,7 +235,7 @@ export function ProgressTabs({ campaign, donations }: ProgressTabsProps) {
                               </div>
                             </div>
                             <div className="text-[9px] text-brand-brown-light font-bold uppercase tracking-wider mt-0.5">
-                              {mounted ? getTimeAgo(donation.createdAt) : "Недавно"}
+                              {showTimes ? getTimeAgo(donation.createdAt) : "Недавно"}
                             </div>
                           </div>
                         </div>

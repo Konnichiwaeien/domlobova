@@ -5,14 +5,17 @@ import { motion, AnimatePresence, useScroll, useMotionValueEvent } from "framer-
 import { Heart, Menu, X, ArrowRight } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { MagneticButton } from "../../ui/magnetic-button";
-import { DonationModal } from "../../ui/donation-modal";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useLenis } from "lenis/react";
+
+const DonationModal = dynamic(() => import("../../ui/donation-modal").then(mod => mod.DonationModal));
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [heroHeight, setHeroHeight] = useState(0);
-  const [isDonationOpen, setIsDonationOpen] = useState(false);
+  const heroHeight = useRef(0);
+  const [isDonationOpen, setIsDonationOpen] = useState<boolean | null>(null);
   const [modalCampaign, setModalCampaign] = useState<{ id: string; title: string } | null>(null);
   
   const pathname = usePathname();
@@ -25,7 +28,7 @@ const Header = () => {
   const measureHero = useCallback(() => {
     const heroEl = document.getElementById('hero') as HTMLElement | null;
     if (heroEl) {
-      setHeroHeight(heroEl.offsetTop + heroEl.offsetHeight);
+      heroHeight.current = heroEl.offsetTop + heroEl.offsetHeight;
     }
   }, []);
 
@@ -36,7 +39,7 @@ const Header = () => {
   }, [measureHero]);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
-    const heroEnd = heroHeight || window.innerHeight;
+    const heroEnd = heroHeight.current || window.innerHeight;
     const threshold = heroEnd * 0.1;
     if (latest > threshold) {
       if (!isScrolled) setIsScrolled(true);
@@ -139,13 +142,13 @@ const Header = () => {
               <div className={`relative transition-[height] duration-500 ${
                 isScrolled && !isOpen ? "h-8 sm:h-12 lg:h-14" : "h-10 sm:h-16 lg:h-20"
               }`}>
-                <img
-                  src="/logo-dark.svg"
+                <Image width={336} height={240} unoptimized loading="eager"
+                  src="/logo-dark.webp"
                   alt="Дом Лобова"
                   className={`h-full w-auto object-contain transition-opacity duration-500 ${isOpen ? "opacity-0" : "opacity-100"}`}
                 />
-                <img
-                  src="/logo-light.svg"
+                <Image width={337} height={240} unoptimized loading="eager" fetchPriority="low"
+                  src="/logo-light.webp"
                   alt=""
                   aria-hidden="true"
                   className={`absolute inset-0 h-full w-auto object-contain transition-opacity duration-500 ${isOpen ? "opacity-100" : "opacity-0"}`}
@@ -248,12 +251,12 @@ const Header = () => {
       </AnimatePresence>
 
       {/* Donation Modal */}
-      <DonationModal
+      {isDonationOpen !== null && <DonationModal
         isOpen={isDonationOpen}
         onClose={() => { setIsDonationOpen(false); setModalCampaign(null); }}
         campaignId={modalCampaign?.id}
         campaignTitle={modalCampaign?.title}
-      />
+      />}
     </>
   );
 };

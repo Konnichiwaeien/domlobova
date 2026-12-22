@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Sparkles, Heart, Trophy } from "lucide-react";
-import Confetti from "react-confetti";
+import dynamic from "next/dynamic";
+
+const Confetti = dynamic(() => import("react-confetti"), { ssr: false });
 
 interface CompletedCardProps {
   campaignName?: string;
@@ -11,32 +13,20 @@ interface CompletedCardProps {
   donationsCount?: number;
 }
 
-export function CompletedCard({ campaignName, goalAmount = 0, donationsCount = 0 }: CompletedCardProps) {
+export function CompletedCard({ goalAmount = 0, donationsCount = 0 }: CompletedCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 400, height: 500 });
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    if (cardRef.current) {
-      setDimensions({
-        width: cardRef.current.offsetWidth,
-        height: cardRef.current.offsetHeight
-      });
-    }
-    
-    // Recalculate dimensions on window resize
-    const handleResize = () => {
-      if (cardRef.current) {
-        setDimensions({
-          width: cardRef.current.offsetWidth,
-          height: cardRef.current.offsetHeight
-        });
-      }
-    };
-    
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const card = cardRef.current;
+    if (!card) return;
+    const observer = new ResizeObserver(() => {
+      setMounted(true);
+      setDimensions({ width: card.offsetWidth, height: card.offsetHeight });
+    });
+    observer.observe(card);
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -74,9 +64,9 @@ export function CompletedCard({ campaignName, goalAmount = 0, donationsCount = 0
         <span className="text-[10px] font-black uppercase tracking-widest text-[#52B788] bg-[#52B788]/10 px-4 py-1.5 rounded-full inline-block">
           Успешно завершен 🎉
         </span>
-        <h3 className="font-heading text-2xl md:text-3xl font-black text-brand-brown uppercase tracking-tight leading-none pt-2">
+        <h2 className="font-heading text-2xl md:text-3xl font-black text-brand-brown uppercase tracking-tight leading-none pt-2">
           СПАСИБО ЗА <span className="text-[#52B788] italic">ВАШЕ ДОБРО</span>
-        </h3>
+        </h2>
       </div>
 
       {/* Detail Text */}

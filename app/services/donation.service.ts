@@ -21,7 +21,7 @@ export async function getRecentDonations(limit: number = 20): Promise<DonationRe
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   const apiKey = process.env.REST_API_KEY;
 
-  if (!apiUrl || !apiKey) {
+  if (!apiUrl || (!apiKey && process.env.NEXT_PUBLIC_LOCAL_PREVIEW !== 'true')) {
     console.warn('[getRecentDonations] Configuration Error: NEXT_PUBLIC_API_URL or REST_API_KEY environment variable is missing.');
     return [];
   }
@@ -29,6 +29,7 @@ export async function getRecentDonations(limit: number = 20): Promise<DonationRe
   try {
     const query = qs.stringify({
       filters: {
+        landing: { slug: { $eq: process.env.NEXT_PUBLIC_SITE_SLUG || 'domlobova' } },
         status: {
           $eq: 'completed'
         }
@@ -51,7 +52,7 @@ export async function getRecentDonations(limit: number = 20): Promise<DonationRe
       },
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
+        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
       },
     });
 
@@ -64,7 +65,7 @@ export async function getRecentDonations(limit: number = 20): Promise<DonationRe
 
     const { data }: StrapiDonationsResponse = await response.json();
 
-    return data || [];
+    return (data || []).map(record => record.isAnonymous ? { ...record, donorName: undefined } : record);
   } catch (error) {
     if (error instanceof ApiError) {
       console.error(`[API Error] ${error.status}: ${error.message}`);
@@ -86,7 +87,7 @@ export async function getRecentDonationsForCampaign(campaignId: string, limit: n
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   const apiKey = process.env.REST_API_KEY;
 
-  if (!apiUrl || !apiKey) {
+  if (!apiUrl || (!apiKey && process.env.NEXT_PUBLIC_LOCAL_PREVIEW !== 'true')) {
     console.warn('[getRecentDonationsForCampaign] Configuration Error: NEXT_PUBLIC_API_URL or REST_API_KEY environment variable is missing.');
     return [];
   }
@@ -94,6 +95,7 @@ export async function getRecentDonationsForCampaign(campaignId: string, limit: n
   try {
     const query = qs.stringify({
       filters: {
+        landing: { slug: { $eq: process.env.NEXT_PUBLIC_SITE_SLUG || 'domlobova' } },
         status: {
           $eq: 'completed'
         },
@@ -121,7 +123,7 @@ export async function getRecentDonationsForCampaign(campaignId: string, limit: n
       },
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
+        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
       },
     });
 
@@ -133,7 +135,7 @@ export async function getRecentDonationsForCampaign(campaignId: string, limit: n
     }
 
     const { data }: StrapiDonationsResponse = await response.json();
-    return data || [];
+    return (data || []).map(record => record.isAnonymous ? { ...record, donorName: undefined } : record);
   } catch (error) {
     if (error instanceof ApiError) {
       console.error(`[API Error] ${error.status}: ${error.message}`);

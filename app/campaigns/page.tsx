@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { campaignsUrl } from "../site";
 import { getAllCampaigns } from "../services/landing.service";
 import { Header } from "../components/sections/header";
 import { Footer } from "../components/sections/footer";
@@ -10,7 +11,9 @@ import { filterCampaigns, sortCampaigns } from "./utils/filter-sort";
 export const metadata: Metadata = {
   title: "Все сборы — Благотворительный фонд Дом Лобова",
   description: "Список всех благотворительных сборов и проектов фонда Дом милосердия кузнеца Лобова. Помогите нам подарить заботу и облегчить жизнь неизлечимо больным людям.",
+  alternates: { canonical: campaignsUrl },
   openGraph: {
+    url: campaignsUrl,
     title: "Все сборы — Благотворительный фонд Дом Лобова",
     description: "Помогите нам подарить заботу и облегчить жизнь неизлечимо больным людям.",
     type: "website",

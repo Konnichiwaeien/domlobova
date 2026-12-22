@@ -12,7 +12,7 @@ interface FilterOption {
 interface SortOption {
   readonly id: string;
   readonly label: string;
-  readonly icon: any;
+  readonly icon: import("lucide-react").LucideIcon;
 }
 
 interface FilterDrawerProps {

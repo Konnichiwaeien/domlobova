@@ -1,19 +1,17 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Confetti from 'react-confetti';
-import { useWindowSize } from 'react-use';
+import dynamic from 'next/dynamic';
+import useWindowSize from 'react-use/lib/useWindowSize';
 import { Heart } from 'lucide-react';
-import { useLenis } from 'lenis/react';
+import { useDialog } from '../use-dialog';
+
+const Confetti = dynamic(() => import('react-confetti'), { ssr: false });
 
 export const SuccessModal = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { width, height } = useWindowSize();
-
-  const lenis = useLenis();
-  const lenisRef = useRef(lenis);
-  useEffect(() => { lenisRef.current = lenis; });
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
@@ -21,38 +19,7 @@ export const SuccessModal = () => {
     return () => window.removeEventListener('open-success-modal', handleOpen);
   }, []);
 
-  // Keyboard — depends only on isOpen
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [isOpen]);
-
-  // Scroll lock — depends ONLY on isOpen
-  useEffect(() => {
-    if (!isOpen) return;
-
-    // Stop Lenis so it doesn't accumulate targetScroll while modal is open
-    lenisRef.current?.stop();
-    document.documentElement.classList.add("scroll-locked");
-
-    // Extra safety: block wheel at capture level for non-Lenis scroll paths
-    const blockWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest("[data-lenis-prevent]")) return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    window.addEventListener("wheel", blockWheel, { passive: false, capture: true });
-
-    return () => {
-      window.removeEventListener("wheel", blockWheel, true);
-      document.documentElement.classList.remove("scroll-locked");
-      lenisRef.current?.start();
-    };
-  }, [isOpen]);
+  const dialog = useDialog(isOpen, () => setIsOpen(false));
 
   return (
     <AnimatePresence>
@@ -62,8 +29,9 @@ export const SuccessModal = () => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, pointerEvents: "none" }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10"
-          data-lenis-prevent={true}
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-10"
+          ref={dialog} role="dialog" aria-modal="true" aria-label="Результат пожертвования"
+          data-lenis-prevent
         >
           {/* Backdrop overlay for closing */}
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
@@ -123,6 +91,7 @@ export const SuccessModal = () => {
             </p>
 
             <motion.button
+              type="button"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => setIsOpen(false)}

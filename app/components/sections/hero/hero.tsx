@@ -6,7 +6,7 @@ interface HeroProps {
   titleTop?: string;
   titleBottom?: string;
   heroDescription?: string;
-  heroPhotos?: any[];
+  heroPhotos?: { url: string }[];
 }
 
 const Hero = ({ titleTop, titleBottom, heroDescription, heroPhotos }: HeroProps) => {

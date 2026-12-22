@@ -1,33 +1,21 @@
 "use client";
 
 import { ReactLenis } from "lenis/react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-const SmoothScroll = ({ children }: { children: React.ReactNode }) => {
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
+const query = "(pointer: fine) and (prefers-reduced-motion: no-preference)";
+function subscribe(update: () => void) {
+  const media = matchMedia(query);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
 
-  useEffect(() => {
-    // Detect touch/coarse-pointer devices where Lenis adds overhead
-    const mq = window.matchMedia("(pointer: coarse)");
-    setIsTouchDevice(mq.matches);
-  }, []);
-
-  if (isTouchDevice) {
-    return <>{children}</>;
-  }
-
+export function SmoothScroll({ children }: { children: React.ReactNode }) {
+  const enabled = useSyncExternalStore(subscribe, () => matchMedia(query).matches, () => false);
   return (
-    <ReactLenis
-      root
-      options={{
-        lerp: 0.1,
-        duration: 1.2,
-        smoothWheel: true,
-      }}
-    >
+    <>
+      {enabled && <ReactLenis root options={{ lerp: 0.1, duration: 1.2, smoothWheel: true }} />}
       {children}
-    </ReactLenis>
+    </>
   );
-};
-
-export { SmoothScroll };
+}

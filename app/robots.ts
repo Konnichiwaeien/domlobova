@@ -1,14 +1,13 @@
 import { MetadataRoute } from 'next'
+import { siteOrigin } from './site'
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = "https://domlobova.ru"
-
   return {
     rules: {
       userAgent: '*',
       allow: '/',
       disallow: ['/api/', '/admin/'],
     },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${siteOrigin}/sitemap.xml`,
   }
 }

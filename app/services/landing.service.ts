@@ -1,4 +1,24 @@
 import qs from 'qs';
+import type { Campaign } from '../campaigns/utils/filter-sort';
+
+export interface Feature {
+  title: string;
+  descr?: string;
+  image?: { url: string };
+}
+
+export interface Story {
+  name: string;
+  age?: number;
+  quote?: string;
+  description?: string;
+  image?: { url: string } | { url: string }[];
+}
+
+export interface Needs {
+  title?: string;
+  needs?: Feature[];
+}
 
 /**
  * Types and interfaces for the Strapi Landing API data structures
@@ -40,7 +60,7 @@ export interface LandingData {
       suffix?: string;
       label?: string;
     }[];
-    features?: any[];
+    features?: Feature[];
     promo?: {
       id: number;
       title?: string;
@@ -51,7 +71,7 @@ export interface LandingData {
     id: number;
     title?: string;
     descr?: string;
-    campaigns?: any[]; // For active collectives, if needed
+    campaigns?: Campaign[];
   };
   partners?: {
     id: number;
@@ -61,9 +81,8 @@ export interface LandingData {
     url?: string;
   }[];
   marqueePhotos?: MarqueePhoto[]; // Keeping default for backwards compatibility if needed
-  stories?: any[];
-  needs?: any;
-  volunteers_needs?: any;
+  stories?: Story[];
+  needs?: Needs | Needs[];
   // SEO Metadata
   seoTitle?: string;
   seoDescription?: string;
@@ -113,15 +132,14 @@ export async function getLandingData(slug: string): Promise<LandingData | null> 
         }
       },
       populate: {
-        marqueePhotos: true,
         hero: {
-          populate: ['video', 'photos']
-        },
-        welcome: {
-          populate: ['photos']
+          populate: { photos: { fields: ['url'] } }
         },
         about: {
-          populate: ['photos', 'stats', 'features', 'features.image', 'promo', 'promo.images']
+          populate: {
+            stats: true,
+            features: { populate: { image: { fields: ['url'] } } }
+          }
         },
         campaigns: {
           populate: {
@@ -131,19 +149,15 @@ export async function getLandingData(slug: string): Promise<LandingData | null> 
                   $ne: true
                 }
               },
-              populate: ['image']
+              populate: { image: { fields: ['url'] } }
             }
           }
         },
-        fundraisings: true,
         stories: {
-          populate: ['image']
+          populate: { image: { fields: ['url'] } }
         },
         needs: {
-          populate: ['needs', 'needs.image']
-        },
-        volunteers_needs: {
-          populate: ['volunteers_needs', 'volunteers_needs.image']
+          populate: ['needs']
         }
       }
     }, {
@@ -154,7 +168,7 @@ export async function getLandingData(slug: string): Promise<LandingData | null> 
 
     const response = await fetch(url, {
       next: {
-        revalidate: 3600, // Revalidate every hour
+        revalidate: 60, // Match campaign totals on the detail and list pages.
         tags: [`landing-${slug}`]
       },
       headers: {
@@ -194,7 +208,7 @@ export async function getLandingData(slug: string): Promise<LandingData | null> 
  * @param documentId - The unique document identifier for the campaign.
  * @returns A promise resolving to the campaign data object, or null if it cannot be retrieved.
  */
-export async function getCampaignData(idOrSlug: string): Promise<any | null> {
+export async function getCampaignData(idOrSlug: string): Promise<Campaign | null> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
   if (!apiUrl) {
@@ -204,12 +218,13 @@ export async function getCampaignData(idOrSlug: string): Promise<any | null> {
   try {
     const query = qs.stringify({
       filters: {
+        landing: { slug: { $eq: process.env.NEXT_PUBLIC_SITE_SLUG || 'domlobova' } },
         $or: [
           { slug: { $eq: idOrSlug } },
           { documentId: { $eq: idOrSlug } }
         ]
       },
-      populate: ['image']
+      populate: { image: { fields: ['url'] } }
     }, {
       encodeValuesOnly: true
     });
@@ -250,7 +265,7 @@ export async function getCampaignData(idOrSlug: string): Promise<any | null> {
  *
  * @returns A promise resolving to an array of all campaigns.
  */
-export async function getAllCampaigns(): Promise<any[]> {
+export async function getAllCampaigns({ throwOnError = false } = {}): Promise<Campaign[]> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
   if (!apiUrl) {
@@ -258,38 +273,50 @@ export async function getAllCampaigns(): Promise<any[]> {
   }
 
   try {
-    const query = qs.stringify({
-      populate: ['image'],
-      sort: ['createdAt:desc'],
-      pagination: {
-        limit: 100
+    const campaigns: Campaign[] = [];
+    let page = 1;
+    let pageCount = 1;
+    do {
+      const query = qs.stringify({
+        filters: { landing: { slug: { $eq: process.env.NEXT_PUBLIC_SITE_SLUG || 'domlobova' } } },
+        populate: { image: { fields: ['url'] } },
+        sort: ['createdAt:desc', 'id:desc'],
+        pagination: {
+          page,
+          pageSize: 100
+        }
+      }, {
+        encodeValuesOnly: true
+      });
+
+      const url = `${apiUrl}/campaigns?${query}`;
+
+      const response = await fetch(url, {
+        next: {
+          revalidate: 60,
+          tags: ['campaigns-all']
+        },
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          `Failed to fetch all campaigns: ${response.statusText}`
+        );
       }
-    }, {
-      encodeValuesOnly: true
-    });
 
-    const url = `${apiUrl}/campaigns?${query}`;
-
-    const response = await fetch(url, {
-      next: {
-        revalidate: 60,
-        tags: ['campaigns-all']
-      },
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new ApiError(
-        response.status,
-        `Failed to fetch all campaigns: ${response.statusText}`
-      );
-    }
-
-    const { data } = await response.json();
-    return data || [];
+      const { data, meta }: StrapiResponse<Campaign> = await response.json();
+      campaigns.push(...data);
+      pageCount = meta.pagination?.pageCount ?? 1;
+      page++;
+    } while (page <= pageCount);
+    return campaigns;
   } catch (error) {
+    // Keep the last generated sitemap on a transient CMS failure.
+    if (throwOnError) throw error;
     if (error instanceof ApiError) {
       console.error(`[API Error] ${error.status}: ${error.message}`);
     } else {

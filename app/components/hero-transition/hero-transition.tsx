@@ -3,14 +3,36 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback, memo } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, useInView } from "framer-motion";
 import { Heart } from "lucide-react";
-import { useLenis } from "lenis/react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 
-// GPU-accelerated floating keyframes — static CSS, rendered once via memo.
-// Animating translate3d and scale matrices instead of border-radius completely bypasses CPU clip-mask paint phases,
-// keeping the rendering entirely on the hardware GPU and restoring flawless scroll FPS.
 const MorphStyles = memo(() => (
   <style>{`
+    @keyframes morph1 {
+      0%   { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+      50%  { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+      100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+    }
+    @keyframes morph2 {
+      0%   { border-radius: 40% 60% 60% 40% / 70% 30% 70% 30%; }
+      50%  { border-radius: 70% 30% 40% 60% / 30% 70% 30% 70%; }
+      100% { border-radius: 40% 60% 60% 40% / 70% 30% 70% 30%; }
+    }
+    @keyframes morph3 {
+      0%   { border-radius: 70% 30% 30% 70% / 60% 40% 60% 40%; }
+      50%  { border-radius: 30% 70% 70% 30% / 40% 60% 40% 60%; }
+      100% { border-radius: 70% 30% 30% 70% / 60% 40% 60% 40%; }
+    }
+    @keyframes morph4 {
+      0%   { border-radius: 40% 60% 70% 30% / 40% 40% 60% 50%; }
+      50%  { border-radius: 60% 40% 50% 50% / 50% 50% 50% 60%; }
+      100% { border-radius: 40% 60% 70% 30% / 40% 40% 60% 50%; }
+    }
+    @keyframes morph5 {
+      0%   { border-radius: 50% 50% 40% 60% / 60% 40% 70% 30%; }
+      50%  { border-radius: 40% 60% 50% 50% / 40% 60% 40% 60%; }
+      100% { border-radius: 50% 50% 40% 60% / 60% 40% 70% 30%; }
+    }
+
     @keyframes float-organic-1 {
       0%   { transform: translate3d(0, 0, 0) scale(1); }
       50%  { transform: translate3d(15px, -20px, 0) scale(1.03); }
@@ -32,12 +54,18 @@ const MorphStyles = memo(() => (
       100% { transform: translate3d(0, 0, 0) scale(1); }
     }
 
-    .blob-1 { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; animation: float-organic-1 16s ease-in-out infinite; }
-    .blob-2 { border-radius: 40% 60% 60% 40% / 70% 30% 70% 30%; animation: float-organic-2 20s ease-in-out infinite; }
-    .blob-3 { border-radius: 70% 30% 30% 70% / 60% 40% 60% 40%; animation: float-organic-3 14s ease-in-out infinite; }
-    .blob-4 { border-radius: 40% 60% 70% 30% / 40% 40% 60% 50%; animation: float-organic-4 18s ease-in-out infinite; }
-    .blob-5 { border-radius: 50% 50% 40% 60% / 60% 40% 70% 30%; animation: float-organic-1 15s ease-in-out infinite alternate; }
-    .blob-6 { border-radius: 60% 40% 50% 50% / 50% 50% 50% 60%; animation: float-organic-2 17s ease-in-out infinite alternate-reverse; }
+    .blob-1 { animation: morph1 12s ease-in-out infinite, float-organic-1 16s ease-in-out infinite; will-change: border-radius, transform; }
+    .blob-2 { animation: morph2 15s ease-in-out infinite reverse, float-organic-2 20s ease-in-out infinite; will-change: border-radius, transform; }
+    .blob-3 { animation: morph3 10s ease-in-out infinite, float-organic-3 14s ease-in-out infinite; will-change: border-radius, transform; }
+    .blob-4 { animation: morph2 14s ease-in-out infinite, float-organic-4 18s ease-in-out infinite; will-change: border-radius, transform; }
+    .blob-5 { animation: morph4 11s ease-in-out infinite alternate, float-organic-1 15s ease-in-out infinite alternate; will-change: border-radius, transform; }
+    .blob-6 { animation: morph5 13s ease-in-out infinite alternate-reverse, float-organic-2 17s ease-in-out infinite alternate-reverse; will-change: border-radius, transform; }
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-intro { animation: hero-intro .9s cubic-bezier(.22,1,.36,1) backwards; }
+      .hero-portrait { animation: hero-portrait 1.6s cubic-bezier(.22,1,.36,1) backwards; }
+    }
+    @keyframes hero-intro { from { translate: 0 16px; } }
+    @keyframes hero-portrait { from { scale: .82; } }
   `}</style>
 ));
 MorphStyles.displayName = "MorphStyles";
@@ -61,7 +89,7 @@ const DEFAULT_IMAGES = [
 
 // Individual blob — memoized to prevent re-renders when siblings change
 const Blob = memo(({ blob, mouseX, mouseY, isHeroInView }: {
-  blob: typeof DESKTOP_BLOBS[number];
+  blob: BlobData;
   mouseX: ReturnType<typeof useMotionValue<number>>;
   mouseY: ReturnType<typeof useMotionValue<number>>;
   isHeroInView: boolean;
@@ -82,17 +110,16 @@ const Blob = memo(({ blob, mouseX, mouseY, isHeroInView }: {
     >
       {/* Outer element handles mouse-driven parallax */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.82 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1.6, delay: blob.delay, ease: [0.22, 1, 0.36, 1] }}
+
         style={{
+          animationDelay: blob.delay + "s",
           x,
           y,
           width: "100%",
           height: "100%",
           willChange: "transform",
         }}
-        className="w-full h-full transform-gpu"
+        className="hero-portrait w-full h-full transform-gpu"
       >
         {/* Inner element handles CSS organic floating keyframes */}
         <div
@@ -103,7 +130,7 @@ const Blob = memo(({ blob, mouseX, mouseY, isHeroInView }: {
           }}
           className={`relative w-full h-full shadow-2xl overflow-hidden transform-gpu ${blob.blobClass}`}
         >
-          <Image src={blob.img} alt="" aria-hidden="true" fill sizes="33vw" priority={blob.id <= 3} className="object-cover scale-110" />
+          <Image src={blob.img} alt="" aria-hidden="true" fill sizes={blob.w} fetchPriority={blob.id <= 3 ? "high" : "auto"} className="object-cover scale-110" />
         </div>
       </motion.div>
     </div>
@@ -124,7 +151,6 @@ const DESKTOP_BLOBS_CONFIG = [
 
 // Placeholder type for blob with resolved image
 type BlobData = Omit<typeof DESKTOP_BLOBS_CONFIG[number], 'imgIdx'> & { img: string };
-const DESKTOP_BLOBS: BlobData[] = []; // populated at runtime
 
 export const HeroTransition = ({
   titleTop,
@@ -132,7 +158,6 @@ export const HeroTransition = ({
   heroDescription,
   heroPhotos,
 }: HeroTransitionProps) => {
-  const lenis = useLenis();
   const [mobileSlide, setMobileSlide] = useState(0);
   const heroRef = useRef<HTMLDivElement>(null);
   const isHeroInView = useInView(heroRef, { margin: "0px 0px -100px 0px" });
@@ -147,37 +172,43 @@ export const HeroTransition = ({
     return DEFAULT_IMAGES.map((def, i) => heroPhotos[i]?.url ?? def);
   }, [heroPhotos]);
 
+  const mobileImage = useMemo(() => getImageProps({
+    src: images[0], alt: "", fill: true, sizes: "80vw",
+  }).props, [images]);
+
   // Resolve blob configs with actual image URLs
   const desktopBlobs = useMemo<BlobData[]>(
     () => DESKTOP_BLOBS_CONFIG.map(({ imgIdx, ...rest }) => ({ ...rest, img: images[imgIdx] })),
     [images]
   );
 
-  const handleScrollTo = useCallback((id: string) => {
-    if (lenis) {
-      lenis.scrollTo(id, { offset: -50 });
-    } else {
-      document.querySelector(id)?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [lenis]);
-
   const openDonation = useCallback(() => {
     window.dispatchEvent(new CustomEvent('open-donation-modal'));
   }, []);
 
-  // Mobile slider — only runs on mobile via matchMedia
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    if (!mq.matches) return;
-
-    const timer = setInterval(() => {
-      setMobileSlide((prev) => (prev + 1) % images.length);
-    }, 3500);
-    return () => clearInterval(timer);
-  }, [images.length]);
+    if (!isHeroInView || images.length < 2) return;
+    const media = matchMedia("(max-width: 767px) and (prefers-reduced-motion: no-preference)");
+    let timer: number | undefined;
+    function update() {
+      window.clearInterval(timer);
+      if (media.matches && !document.hidden) {
+        timer = window.setInterval(() => setMobileSlide(i => (i + 1) % images.length), 3500);
+      }
+    }
+    update();
+    media.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(timer);
+      media.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [isHeroInView, images.length]);
 
   // Mouse handler — RAF-throttled, writes to MotionValues, zero re-renders
   const rafId = useRef<number>(0);
+  useEffect(() => () => cancelAnimationFrame(rafId.current), []);
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const x = e.clientX;
     const y = e.clientY;
@@ -190,6 +221,8 @@ export const HeroTransition = ({
 
   return (
     <>
+      <link rel="preload" as="image" media="(max-width: 767px)"
+        imageSrcSet={mobileImage.srcSet} imageSizes={mobileImage.sizes} fetchPriority="high" />
       <MorphStyles />
 
       <div
@@ -212,11 +245,8 @@ export const HeroTransition = ({
           </div>
 
           {/* Desktop text */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-20 text-center max-w-xl px-4 pointer-events-none"
+          <div
+            className="hero-intro relative z-20 text-center max-w-xl px-4 pointer-events-none"
           >
             <h1 className="font-heading text-center flex flex-col items-center mb-6">
               {titleTop && (
@@ -246,7 +276,7 @@ export const HeroTransition = ({
                 ПОМОЧЬ
               </button>
             </div>
-          </motion.div>
+          </div>
         </div>
 
 
@@ -257,14 +287,11 @@ export const HeroTransition = ({
         <div className="md:hidden flex flex-col items-center justify-start h-full px-6 gap-5 pt-28">
 
           {/* Featured photo blob — auto-sliding */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.85, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+          <div
             className="blob-1 overflow-hidden shadow-2xl shrink-0 relative transform-gpu"
             style={{ width: "74vw", height: "74vw", willChange: "transform", animationPlayState: isHeroInView ? "running" : "paused" }}
           >
-            <AnimatePresence mode="sync">
+            <AnimatePresence mode="sync" initial={false}>
               <motion.div
                 key={mobileSlide}
                 initial={{ opacity: 0, scale: 1.08 }}
@@ -278,20 +305,17 @@ export const HeroTransition = ({
                   alt=""
                   aria-hidden="true"
                   fill
-                  priority={mobileSlide === 0}
+                  fetchPriority="high"
                   sizes="80vw"
                   className="object-cover"
                 />
               </motion.div>
             </AnimatePresence>
-          </motion.div>
+          </div>
 
           {/* Text block */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="text-center"
+          <div
+            className="hero-intro text-center"
           >
             <h1 className="font-heading text-center flex flex-col items-center mb-4">
               {titleTop && (
@@ -321,7 +345,7 @@ export const HeroTransition = ({
                 ПОМОЧЬ
               </button>
             </div>
-          </motion.div>
+          </div>
         </div>
 
       </div>

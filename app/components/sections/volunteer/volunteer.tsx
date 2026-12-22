@@ -1,4 +1,5 @@
 'use client';
+import Image from "next/image";
 
 import { useState, useEffect, useRef } from 'react';
 import { IMaskInput } from 'react-imask';
@@ -24,7 +25,7 @@ import {
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { LegalModal } from '../../ui/legal-modal/legal-modal';
+import { PersonalDataModal } from "../../legal/documents";
 import { useLenis } from 'lenis/react';
 import { renderHighlightedTitle } from '../../../utils/text-parser';
 
@@ -75,8 +76,14 @@ const volunteerSchema = z.object({
 
 type VolunteerFormValues = z.infer<typeof volunteerSchema>;
 
+interface VolunteerNeeds {
+  title?: string;
+  descr?: string;
+  volunteers_needs?: { title?: string; descr?: string; image?: { url: string } | { url: string }[] }[];
+}
+
 interface VolunteerSectionProps {
-  data?: any;
+  data?: VolunteerNeeds | VolunteerNeeds[];
 }
 
 export const VolunteerSection = ({ data }: VolunteerSectionProps) => {
@@ -165,7 +172,7 @@ export const VolunteerSection = ({ data }: VolunteerSectionProps) => {
   const innerSlides = blockData?.volunteers_needs || [];
   
   const mappedSlides = innerSlides.length > 0
-    ? innerSlides.map((slide: any) => ({
+    ? innerSlides.map((slide) => ({
         title: slide.title || "",
         description: slide.descr || "",
         image: Array.isArray(slide.image) ? slide.image[0]?.url : (slide.image?.url || ""),
@@ -226,11 +233,11 @@ export const VolunteerSection = ({ data }: VolunteerSectionProps) => {
             grabCursor={true}
             className="w-full rounded-3xl md:rounded-[3rem] overflow-hidden"
           >
-            {mappedSlides.map((slide: any, idx: number) => (
+            {mappedSlides.map((slide, idx) => (
               <SwiperSlide key={idx}>
                 <div className="relative h-[400px] md:h-[520px] w-full">
                   {/* Background Image */}
-                  <img
+                  <Image fill sizes="(max-width: 767px) 100vw, 50vw"
                     src={slide.image}
                     alt={slide.title}
                     className="absolute inset-0 w-full h-full object-cover"
@@ -492,146 +499,13 @@ export const VolunteerSection = ({ data }: VolunteerSectionProps) => {
                 )}
               </div>
 
-
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
       {/* Personal Data Modal */}
-      <LegalModal
-        isOpen={showPersonalData}
-        onClose={() => setShowPersonalData(false)}
-        title="Согласие на обработку персональных данных"
-      >
-        <div className="space-y-4">
-          <p>
-            Пользователь, оставляя заявку, оформляя подписку, комментарий, запрос
-            на обратную связь, регистрируясь либо совершая иные действия, связанные
-            с внесением своих персональных данных на интернет-сайте
-            https://donat.domlobova.ru, принимает настоящее Согласие на обработку
-            персональных данных (далее – Согласие).
-          </p>
-
-          <p>
-            Принятием Согласия является подтверждение факта согласия Пользователя
-            со всеми пунктами Согласия. Пользователь дает свое согласие организации
-            «АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ
-            ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА»», которой принадлежит сайт
-            https://donat.domlobova.ru на обработку своих персональных данных со
-            следующими условиями:
-          </p>
-
-          <p>
-            Пользователь дает согласие на обработку своих персональных данных, как
-            без использования средств автоматизации, так и с их использованием.
-          </p>
-
-          <p>
-            Согласие дается на обработку следующих персональных данных (не
-            являющихся специальными или биометрическими):
-          </p>
-          <ul className="list-disc pl-6 space-y-1">
-            <li>фамилия, имя, отчество;</li>
-            <li>адрес(а) электронной почты;</li>
-            <li>телефон;</li>
-            <li>иные данные, предоставляемые Пользователем.</li>
-          </ul>
-          <p>Персональные данные пользователя не являются общедоступными.</p>
-
-          <h4 className="font-bold mt-4">1.</h4>
-          <p>
-            Целью обработки персональных данных является предоставление полного
-            доступа к функционалу сайта https://donat.domlobova.ru.
-          </p>
-
-          <h4 className="font-bold mt-4">2.</h4>
-          <p>
-            Основанием для сбора, обработки и хранения персональных данных
-            являются:
-          </p>
-          <ul className="list-disc pl-6 space-y-1">
-            <li>Ст. 23, 24 Конституции Российской Федерации;</li>
-            <li>
-              Ст. 2, 5, 6, 7, 9, 18–22 Федерального закона от 27.07.06 года
-              №152-ФЗ «О персональных данных»;
-            </li>
-            <li>
-              Ст. 18 Федерального закона от 13.03.06 года № 38-ФЗ «О рекламе»;
-            </li>
-            <li>
-              Устав организации «АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ
-              СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ
-              КУЗНЕЦА ЛОБОВА»»;
-            </li>
-            <li>Политика обработки персональных данных.</li>
-          </ul>
-
-          <h4 className="font-bold mt-4">3.</h4>
-          <p>
-            В ходе обработки с персональными данными будут совершены следующие
-            действия: сбор, запись, систематизация, накопление, хранение, уточнение
-            (обновление, изменение), извлечение, использование, передача
-            (распространение, предоставление, доступ), обезличивание, блокирование,
-            удаление, уничтожение.
-          </p>
-
-          <h4 className="font-bold mt-4">4.</h4>
-          <p>
-            Передача персональных данных, скрытых для общего просмотра, третьим
-            лицам не осуществляется, за исключением случаев, предусмотренных
-            законодательством Российской Федерации.
-          </p>
-
-          <h4 className="font-bold mt-4">5.</h4>
-          <p>
-            Пользователь подтверждает, что указанные им персональные данные
-            принадлежат лично ему.
-          </p>
-
-          <h4 className="font-bold mt-4">6.</h4>
-          <p>
-            Персональные данные хранятся и обрабатываются до момента ликвидации
-            организации «АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ
-            НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА»». Хранение
-            персональных данных осуществляется согласно Федеральному закону №125-ФЗ
-            «Об архивном деле в Российской Федерации» и иным нормативно правовым
-            актам в области архивного дела и архивного хранения.
-          </p>
-
-          <h4 className="font-bold mt-4">7.</h4>
-          <p>
-            Пользователь согласен на получение информационных сообщений с сайта
-            https://donat.domlobova.ru. Персональные данные обрабатываются до
-            отписки Пользователя от получения информационных сообщений.
-          </p>
-
-          <h4 className="font-bold mt-4">8.</h4>
-          <p>
-            Согласие может быть отозвано Пользователем либо его законным
-            представителем, путем направления Отзыва согласия на электронную почту –
-            alevas@inbox.ru с пометкой «Отзыв согласия на обработку персональных
-            данных». В случае отзыва Пользователем согласия на обработку
-            персональных данных организация вправе продолжить обработку персональных
-            данных без согласия Пользователя при наличии оснований, указанных в
-            пунктах 2 - 11 части 1 статьи 6, части 2 статьи 10 и части 2 статьи 11
-            Федерального закона №152-ФЗ «О персональных данных» от 27.07.2006 г.
-          </p>
-
-          <h4 className="font-bold mt-4">9.</h4>
-          <p>
-            Настоящее Согласие является бессрочным, и действует все время до момента
-            прекращения обработки персональных данных, указанных в п.7 и п.8 данного
-            Согласия.
-          </p>
-
-          <h4 className="font-bold mt-4">10.</h4>
-          <p>
-            Место нахождения организации: 152128, Ярославская область, Ростовский
-            район, рабочий поселок Поречье-Рыбное, ул Кирова, д. 53в.
-          </p>
-        </div>
-      </LegalModal>
+      <PersonalDataModal isOpen={showPersonalData} onClose={() => setShowPersonalData(false)} />
     </section>
   );
 };

@@ -3,21 +3,20 @@
 import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
+import Image from 'next/image';
+
+declare global {
+  interface Window {
+    ym?: (id: number, action: 'hit', url: string) => void;
+  }
+}
 
 export function Metrika() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    // Эта функция срабатывает при загрузке страницы И при смене маршрута
-    const url = window.location.href;
-
-    // @ts-ignore
-    if (typeof window.ym !== 'undefined') {
-      // @ts-ignore
-      // Вызываем hit вручную для текущего URL, как требует документация для SPA
-      window.ym(107278981, 'hit', url);
-    }
+    window.ym?.(107278981, 'hit', window.location.href);
   }, [pathname, searchParams]);
 
   return (
@@ -45,7 +44,7 @@ export function Metrika() {
       </Script>
       <noscript>
         <div>
-          <img
+          <Image width={1} height={1} unoptimized loading="eager"
             src="https://mc.yandex.ru/watch/107278981"
             style={{ position: 'absolute', left: '-9999px' }}
             alt=""

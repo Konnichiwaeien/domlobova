@@ -1,28 +1,22 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useMemo } from "react";
+import type { Feature } from "../../../services/landing.service";
+
+import React, { useRef, useEffect, useMemo } from "react";
 import {
   motion,
   useScroll,
   useTransform,
-  useSpring,
-  useMotionValueEvent,
   animate,
   useInView,
   type MotionValue,
 } from "framer-motion";
 import {
-  Heart,
-  ArrowRight,
   HeartHandshake,
-  ShieldCheck,
   Users,
-  Star,
   Clock,
   Home,
 } from "lucide-react";
-import Image from "next/image";
-import { MagneticButton } from "../../ui/magnetic-button";
 import { renderHighlightedTitle } from "../../../utils/text-parser";
 import { FeaturesMarquee } from "../features-marquee/features-marquee";
 // import { FeaturesBlock } from "./features-block";
@@ -67,24 +61,7 @@ export const parseTypingText = (text?: string, photos?: { url: string }[]): Typi
   return result;
 };
 
-// Helper to calculate total count of items (chars + images) for mapping progress
-const getTotalElementsProps = (data: TypingElement[]) => {
-  let count = 0;
-  data.forEach(item => {
-    if (typeof item === 'string') {
-      count += item.length;
-    } else {
-      count++;
-    }
-  });
-  return { total: count };
-};
-
-// --- Standard Highly Optimized O(1) GPU-Accelerated Word-by-Word Scroll Reveal ---
-// Splitting text into words and mapping each directly to scroll progress using Framer Motion's useTransform.
-// This avoids subtree style recalculations and delivers a buttery-smooth 120 FPS.
-
-const RevealWord = ({ content, progress, range }: { content: string; progress: any; range: [number, number] }) => {
+const RevealWord = ({ content, progress, range }: { content: string; progress: MotionValue<number>; range: [number, number] }) => {
   const opacity = useTransform(progress, range, [0.15, 1]);
   return (
     <motion.span 
@@ -96,16 +73,10 @@ const RevealWord = ({ content, progress, range }: { content: string; progress: a
   );
 };
 
-const ScrollRevealText = ({ text, progress }: { text: string; progress: any }) => {
+const ScrollRevealText = ({ text, progress }: { text: string; progress: MotionValue<number> }) => {
   const words = useMemo(() => {
-    const result = text.match(/\S+|\s+/g) || [];
-    let charCount = 0;
-    
-    return result.map(w => {
-      const charOffset = charCount;
-      charCount += w.length;
-      return { content: w, charOffset };
-    });
+    const result = Array.from(text.matchAll(/\S+|\s+/g));
+    return result.map(match => ({ content: match[0], charOffset: match.index }));
   }, [text]);
 
   const totalChars = text.length || 1;
@@ -160,28 +131,18 @@ function AnimatedCounter({ value, suffix = "", prefix = "" }: { value: number; s
 
 // --- About Section ---
 
+
 interface AboutProps {
   title?: string;
   descr?: string;
   photos?: { url: string }[];
   stats?: { value?: number; suffix?: string; label?: string }[];
-  features?: any[];
+  features?: Feature[];
   promo?: { title?: string; images?: { url: string }[] };
 }
 
-const About = ({ title, descr, photos, stats, features, promo }: AboutProps) => {
-  const containerRef = useRef(null);
+const About = ({ title, descr, stats, features }: AboutProps) => {
   
-  // Detect mobile for lighter parallax
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 768px)");
-    setIsMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
   // Parallax Collage Hooks — reduced ranges on mobile
   // Currently disabled along with the Promo Block to prevent 'Target ref is defined but not hydrated' error
   /*
@@ -207,17 +168,6 @@ const About = ({ title, descr, photos, stats, features, promo }: AboutProps) => 
   });
 
   const smoothProgress = textProgress;
-
-  // Build image elements map for ScrollRevealText
-  const imageElements = useMemo(() => {
-    const map = new Map<number, TypingImage>();
-    if (photos) {
-      photos.forEach((photo, idx) => {
-        map.set(idx, { type: "img", src: photo.url, alt: `Фото ${idx + 1}` });
-      });
-    }
-    return map;
-  }, [photos]);
 
   return (
     <section id="about" className="relative bg-white pt-16 md:pt-24 lg:pt-28 pb-20 md:pb-28 lg:pb-36 overflow-hidden z-10 text-brand-brown content-auto">

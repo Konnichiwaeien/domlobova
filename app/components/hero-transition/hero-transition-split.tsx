@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,7 +22,7 @@ interface HeroTransitionProps {
   titleTop?: string;
   titleBottom?: string;
   heroDescription?: string;
-  heroPhotos?: any[];
+  heroPhotos?: { url: string }[];
 }
 
 export const HeroTransition = ({
@@ -62,7 +63,7 @@ export const HeroTransition = ({
   }, []);
 
   /* ── Shared content (text + buttons) ── */
-  const Content = ({ mobile }: { mobile: boolean }) => (
+  const renderContent = (mobile: boolean) => (
     <div
       className={`flex flex-col items-center text-center ${
         mobile ? "px-6 pt-28 pb-10 w-full" : "px-12 lg:px-16 xl:px-20 pt-24 pb-10 w-full"
@@ -232,7 +233,7 @@ export const HeroTransition = ({
                 transition={{ duration: 1.2, ease: "easeInOut" }}
                 className="absolute inset-0"
               >
-                <img
+                <Image fill sizes="(max-width: 767px) 100vw, 50vw"
                   src={photosToUse[currentSlide]}
                   alt=""
                   className="w-full h-full object-cover"
@@ -264,7 +265,7 @@ export const HeroTransition = ({
           {/* Left panel */}
           <div className="relative flex w-1/2 flex-col items-center justify-center overflow-hidden">
             <div className="absolute inset-0">
-              <img
+              <Image fill sizes="(max-width: 767px) 100vw, 50vw"
                 src="/images/house.jpg"
                 alt=""
                 className="w-full h-full object-cover"
@@ -273,7 +274,7 @@ export const HeroTransition = ({
               <div className="absolute inset-0 bg-black/55" />
             </div>
             <div className="relative z-10 w-full">
-              <Content mobile={false} />
+              {renderContent(false)}
             </div>
           </div>
 
@@ -288,7 +289,7 @@ export const HeroTransition = ({
                 transition={{ duration: 1.2, ease: "easeInOut" }}
                 className="absolute inset-0"
               >
-                <img
+                <Image fill sizes="(max-width: 767px) 100vw, 50vw"
                   src={photosToUse[currentSlide]}
                   alt=""
                   className="w-full h-full object-cover"

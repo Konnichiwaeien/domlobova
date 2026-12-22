@@ -1,12 +1,11 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { LegalModal } from '../ui/legal-modal/legal-modal';
+import { useState, useEffect, useId } from 'react';
+import { OfferModal, PersonalDataModal } from "../legal/documents";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import * as z from 'zod/mini';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useWindowSize } from 'react-use';
 import {
   Heart,
   AtSign,
@@ -29,32 +28,31 @@ const donationSchema = z
   .object({
     amount: z
       .number({ message: 'Введите число' })
-      .min(10, 'Минимум 10 ₽')
-      .max(500000, 'Максимум 500 000 ₽'),
+      .check(z.minimum(10, 'Минимум 10 ₽'), z.maximum(500000, 'Максимум 500 000 ₽')),
     isRecurring: z.boolean(),
     isAnonymous: z.boolean(),
-    name: z.string().optional(),
-    email: z.string().optional(),
-    phone: z.string().optional(),
+    name: z.optional(z.string()),
+    email: z.optional(z.string()),
+    phone: z.optional(z.string()),
   })
-  .superRefine((data, ctx) => {
+  .check(z.superRefine((data, ctx) => {
     if (!data.isAnonymous) {
       if (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Нужен корректный email',
           path: ['email'],
         });
       }
       if (!data.name || data.name.length < 2) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Пожалуйста, представьтесь',
           path: ['name'],
         });
       }
     }
-  });
+  }));
 
 type DonationFormValues = z.infer<typeof donationSchema>;
 
@@ -89,20 +87,8 @@ export const FormDonation = ({
   const markBlurred = (field: string) => setBlurredFields((prev) => ({ ...prev, [field]: true }));
   const [campaignId, setCampaignId] = useState<string | null>(initialCampaignId || null);
   const [campaignTitle, setCampaignTitle] = useState<string | null>(initialCampaignTitle || null);
-  const { width, height } = useWindowSize();
-  const amountsInnerRef = useRef<HTMLDivElement>(null);
-  const [dragBounds, setDragBounds] = useState({ left: 0, right: 0 });
-
-  useEffect(() => {
-    const inner = amountsInnerRef.current;
-    if (!inner) return;
-    
-    // Calculate how far we can drag.
-    // inner.scrollWidth is the total width of all cards + gaps
-    // inner.offsetWidth is the visible width of the container
-    const overflow = inner.scrollWidth - inner.offsetWidth;
-    setDragBounds({ left: -Math.max(overflow, 0), right: 0 });
-  }, [width]);
+  const amountId = useId();
+  const Heading = isSidebar || onClose ? "h2" : "h3";
 
   useEffect(() => {
     setCampaignId(initialCampaignId || null);
@@ -121,11 +107,9 @@ export const FormDonation = ({
   }, [status, onClose]);
 
   const {
-    register,
     handleSubmit,
     setValue,
     watch,
-    clearErrors,
     formState: { errors, isValid },
   } = useForm<DonationFormValues>({
     resolver: zodResolver(donationSchema),
@@ -163,6 +147,7 @@ export const FormDonation = ({
   };
 
   const onSubmit = async (data: DonationFormValues) => {
+    if (process.env.NEXT_PUBLIC_LOCAL_PREVIEW === 'true') return;
     setIsLoading(true);
     setErrorMessage(null);
 
@@ -173,7 +158,7 @@ export const FormDonation = ({
 
       const widget = new window.cp.CloudPayments();
 
-      const intentParams: any = {
+      const intentParams: CloudPaymentsIntentParams = {
         publicTerminalId: process.env.NEXT_PUBLIC_CLOUDPAYMENTS_PUBLIC_ID || '',
         description: campaignTitle 
           ? (data.isRecurring 
@@ -195,6 +180,7 @@ export const FormDonation = ({
           firstName: data.isAnonymous ? 'Анонимный благотворитель' : data.name,
         },
         metadata: {
+          project: process.env.NEXT_PUBLIC_SITE_SLUG || 'domlobova',
           donorName: data.isAnonymous ? 'Анонимный благотворитель' : data.name,
           donorEmail: data.isAnonymous ? '' : data.email,
           donorPhone: data.isAnonymous ? '' : data.phone,
@@ -212,8 +198,8 @@ export const FormDonation = ({
         } : {}),
       };
 
-      const result: any = await widget.start(intentParams).catch((err: any) => {
-        return { type: 'error', message: err.message || 'Ошибка запуска виджета', status: 'fail' };
+      const result: CloudPaymentsWidgetResult = await widget.start(intentParams).catch((err: unknown) => {
+        return { success: false, type: 'error', message: (err instanceof Error && err.message) || 'Ошибка запуска виджета', status: 'fail' };
       });
 
       if (result?.success || result?.status === 'success' || result?.status === 'Completed') {
@@ -333,12 +319,12 @@ export const FormDonation = ({
       )}
 
       <div className={isSidebar ? "px-5 sm:px-6 md:px-8" : "px-6 md:px-10 lg:px-14"}>
-        <h3 className={cn(
+        <Heading className={cn(
           "font-heading font-black text-brand-brown mb-8 text-center leading-tight",
           isSidebar ? "text-2xl md:text-3xl" : "text-2xl md:text-4xl lg:text-[2.5rem]"
         )}>
           {title}
-        </h3>
+        </Heading>
 
         {/* Переключатель разово/ежемесячно */}
         <div className="flex justify-center mb-10">
@@ -439,10 +425,11 @@ export const FormDonation = ({
         <div className={isSidebar ? "px-5 sm:px-6 md:px-8" : "px-6 md:px-10 lg:px-14"}>
           {/* Поле "Другая сумма" */}
           <div className="mb-6">
-            <label className="block text-xs font-bold text-brand-brown-light mb-2 ml-1 uppercase tracking-wider">Другая сумма</label>
+            <label htmlFor={amountId} className="block text-xs font-bold text-brand-brown-light mb-2 ml-1 uppercase tracking-wider">Другая сумма</label>
             <div className="relative group">
               <Coins size={22} className="absolute left-5 top-1/2 -translate-y-1/2 text-brand-brown-light transition-colors duration-300 group-focus-within:text-brand-orange" />
               <input
+                id={amountId}
                 type="number"
                 placeholder="0"
                 value={Number.isNaN(currentAmount) ? '' : (currentAmount ?? '')}
@@ -473,6 +460,7 @@ export const FormDonation = ({
                   onChange={(e) => setValue('name', e.target.value, { shouldValidate: true, shouldDirty: true })}
                   onBlur={() => markBlurred('name')}
                   disabled={isAnonymous}
+                  aria-label="Ваше Имя"
                   placeholder="Ваше Имя"
                   className={inputClassName(!!errors.name && !!blurredFields.name)}
                 />
@@ -494,6 +482,7 @@ export const FormDonation = ({
                   onChange={(e) => setValue('email', e.target.value, { shouldValidate: true, shouldDirty: true })}
                   onBlur={() => markBlurred('email')}
                   disabled={isAnonymous}
+                  aria-label="Email (для чека)"
                   placeholder="Email (для чека)"
                   className={inputClassName(!!errors.email && !!blurredFields.email)}
                 />
@@ -534,126 +523,19 @@ export const FormDonation = ({
 
           {/* Кнопка отправки */}
           <button
-            id="form-submit"
             type="submit"
-            disabled={isLoading || !isValid}
+            disabled={process.env.NEXT_PUBLIC_LOCAL_PREVIEW === 'true' || isLoading || !isValid}
             className="w-full rounded-xl md:rounded-2xl bg-brand-brown py-4 md:py-5 text-center text-base md:text-xl font-black uppercase tracking-widest text-white cursor-pointer shadow-xl shadow-brand-brown/20 hover:bg-brand-orange hover:scale-[1.01] hover:shadow-2xl hover:shadow-brand-orange/20 active:scale-[0.99] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none flex items-center justify-center transition-all duration-300"
           >
-            {isLoading ? <Loader2 className="animate-spin h-8 w-8" /> : (isRecurring ? 'Подписка на помощь' : 'Помочь')}
+            {process.env.NEXT_PUBLIC_LOCAL_PREVIEW === 'true' ? 'Оплата отключена локально' : isLoading ? <Loader2 className="animate-spin h-8 w-8" /> : (isRecurring ? 'Подписка на помощь' : 'Помочь')}
           </button>
         </div>
 
         {/* Модалка оферты */}
-        <LegalModal isOpen={showOffer} onClose={() => setShowOffer(false)} title="Публичная оферта о заключении договора пожертвования">
-          <div className="space-y-4">
-            <p className="font-bold">АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА» (Директор: Васиков Алексей Александрович),</p>
-            <p>предлагает гражданам сделать пожертвование на ниже приведенных условиях:</p>
-
-            <h4 className="font-bold text-lg mt-6">1. Общие положения</h4>
-            <p>1.1. В соответствии с п. 2 ст. 437 Гражданского кодекса Российской Федерации данное предложение является публичной офертой (далее – Оферта).</p>
-            <p>1.2. В настоящей Оферте употребляются термины, имеющие следующее значение:<br/>«Пожертвование» - «дарение вещи или права в общеполезных целях»;<br/>«Жертвователь» - «граждане, делающие пожертвования»;<br/>«Получатель пожертвования» - «АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА»».</p>
-            <p>1.3. Оферта действует бессрочно с момента размещения ее на сайте Получателя пожертвования.</p>
-            <p>1.4. Получатель пожертвования вправе отменить Оферту в любое время путем удаления ее со страницы своего сайта в Интернете.</p>
-            <p>1.5. Недействительность одного или нескольких условий Оферты не влечет недействительность всех остальных условий Оферты.</p>
-            <p>1.6. Принимая Оферту вы даете согласие на подписку на рассылку АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА».</p>
-            <p>1.7. Принимая настоящую Оферту, Благотворитель гарантирует и заверяет АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА» в том, что:</p>
-            <ul className="list-disc pl-6 space-y-1">
-              <li>он является гражданином РФ/российской организацией (лицом, зарегистрированным на территории РФ);</li>
-              <li>он совершает пожертвование от собственного имени и не действует в интересах третьих лиц;</li>
-              <li>средства, перечисляемые в качестве пожертвования, не являются полученными из иностранного источника;</li>
-              <li>он не состоит в реестре иностранных агентов, и на дату совершения акцепта Оферты им не получено уведомление о включении в реестр иностранных агентов;</li>
-              <li>на дату совершения акцепта Оферты отсутствует финансирование со стороны организаций, включенных в Перечень иностранных и международных неправительственных организаций, деятельность которых признана нежелательной на территории Российской Федерации;</li>
-              <li>он обладает всеми полномочиями для акцепта Оферты, все необходимые корпоративные одобрения получены, основания для признания недействительности акцепта Оферты, в том числе по причине ограничения полномочий, отсутствуют;</li>
-              <li>сделанные выше заверения достоверны.</li>
-            </ul>
-
-            <h4 className="font-bold text-lg mt-6">2. Существенные условия договора пожертвования</h4>
-            <p>2.1. Пожертвование используется на содержание и ведение уставной деятельности Получателя пожертвования.</p>
-            <p>2.2. Сумма пожертвования определяется Жертвователем.</p>
-            <p>2.3. Срок использования пожертвования составляет 3 года с даты поступления.</p>
-
-            <h4 className="font-bold text-lg mt-6">3. Порядок заключения договора пожертвования</h4>
-            <p>3.1. В соответствии с п. 3 ст. 434 Гражданского кодекса Российской Федерации договор пожертвования заключается в письменной форме путем акцепта Оферты Жертвователем.</p>
-            <p>3.2. Оферта может быть акцептована путем перечисления Жертвователем денежных средств в пользу Получателя пожертвования платежным поручением по реквизитам, указанным в разделе 5 Оферты, с указанием в строке «назначение платежа»: «пожертвование на содержание и ведение уставной деятельности», а также с использованием пластиковых карт, электронных платежных систем и других средств и систем, позволяющих Жертвователю перечислять Получателю пожертвования денежных средств.</p>
-            <p>3.3. Совершение Жертвователем любого из действий, предусмотренных п. 3.2. Оферты, считается акцептом Оферты в соответствии с п. 3 ст. 438 Гражданского кодекса Российской Федерации.</p>
-            <p>3.4. Датой акцепта Оферты – датой заключения договора пожертвования является дата поступления пожертвования в виде денежных средств от Жертвователя на расчетный счет Получателя пожертвования.</p>
-
-            <h4 className="font-bold text-lg mt-6">4. Заключительные положения</h4>
-            <p>4.1. Совершая действия, предусмотренные настоящей Офертой, Жертвователь подтверждает, что ознакомлен с условиями Оферты, целями деятельности Получателя пожертвования, осознает значение своих действий и имеет полное право на их совершение, полностью и безоговорочно принимает условия настоящей Оферты.</p>
-            <p>4.2. Настоящая Оферта регулируется и толкуется в соответствии с действующим российском законодательством.</p>
-
-            <h4 className="font-bold text-lg mt-6">5. Подпись и реквизиты Получателя пожертвования</h4>
-            <p className="font-bold">АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА»</p>
-            <div className="bg-brand-cream/50 rounded-2xl p-4 space-y-1 text-sm">
-              <p>ОГРН: 1187627032548</p>
-              <p>ИНН/КПП: 7609038927/760901001</p>
-              <p>Адрес: 152128, Ярославская область, Ростовский район, рабочий поселок Поречье-Рыбное, ул Кирова, д. 53в</p>
-              <p className="mt-2 font-bold">Банковские реквизиты:</p>
-              <p>Расчётный счёт: 40703810738000012829</p>
-              <p>Банк: ПАО «Сбербанк России»</p>
-              <p>БИК: 044525225</p>
-              <p>Корр. счёт: 30101810400000000225</p>
-            </div>
-            <p className="mt-4"><span className="font-bold">Директор:</span> Васиков Алексей Александрович</p>
-          </div>
-        </LegalModal>
+        <OfferModal isOpen={showOffer} onClose={() => setShowOffer(false)} />
 
         {/* Модалка обработки персональных данных */}
-        <LegalModal isOpen={showPersonalData} onClose={() => setShowPersonalData(false)} title="Согласие на обработку персональных данных">
-          <div className="space-y-4">
-            <p>Пользователь, оставляя заявку, оформляя подписку, комментарий, запрос на обратную связь, регистрируясь либо совершая иные действия, связанные с внесением своих персональных данных на интернет-сайте https://donat.domlobova.ru, принимает настоящее Согласие на обработку персональных данных (далее – Согласие).</p>
-
-            <p>Принятием Согласия является подтверждение факта согласия Пользователя со всеми пунктами Согласия. Пользователь дает свое согласие организации «АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА»», которой принадлежит сайт https://donat.domlobova.ru на обработку своих персональных данных со следующими условиями:</p>
-
-            <p>Пользователь дает согласие на обработку своих персональных данных, как без использования средств автоматизации, так и с их использованием.</p>
-
-            <p>Согласие дается на обработку следующих персональных данных (не являющимися специальными или биометрическими):</p>
-            <ul className="list-disc pl-6 space-y-1">
-              <li>фамилия, имя, отчество;</li>
-              <li>адрес(а) электронной почты;</li>
-              <li>телефон;</li>
-              <li>иные данные, предоставляемые Пользователем.</li>
-            </ul>
-            <p>Персональные данные пользователя не являются общедоступными.</p>
-
-            <h4 className="font-bold mt-4">1.</h4>
-            <p>Целью обработки персональных данных является предоставление полного доступа к функционалу сайта https://donat.domlobova.ru.</p>
-
-            <h4 className="font-bold mt-4">2.</h4>
-            <p>Основанием для сбора, обработки и хранения персональных данных являются:</p>
-            <ul className="list-disc pl-6 space-y-1">
-              <li>Ст. 23, 24 Конституции Российской Федерации;</li>
-              <li>Ст. 2, 5, 6, 7, 9, 18–22 Федерального закона от 27.07.06 года №152-ФЗ «О персональных данных»;</li>
-              <li>Ст. 18 Федерального закона от 13.03.06 года № 38-ФЗ «О рекламе»;</li>
-              <li>Устав организации «АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА»»;</li>
-              <li>Политика обработки персональных данных.</li>
-            </ul>
-
-            <h4 className="font-bold mt-4">3.</h4>
-            <p>В ходе обработки с персональными данными будут совершены следующие действия: сбор, запись, систематизация, накопление, хранение, уточнение (обновление, изменение), извлечение, использование, передача (распространение, предоставление, доступ), обезличивание, блокирование, удаление, уничтожение.</p>
-
-            <h4 className="font-bold mt-4">4.</h4>
-            <p>Передача персональных данных, скрытых для общего просмотра, третьим лицам не осуществляется, за исключением случаев, предусмотренных законодательством Российской Федерации.</p>
-
-            <h4 className="font-bold mt-4">5.</h4>
-            <p>Пользователь подтверждает, что указанные им персональные данные принадлежат лично ему.</p>
-
-            <h4 className="font-bold mt-4">6.</h4>
-            <p>Персональные данные хранятся и обрабатываются до момента ликвидации организации «АВТОНОМНАЯ БЛАГОТВОРИТЕЛЬНАЯ СОЦИАЛЬНО-МЕДИЦИНСКАЯ НЕКОММЕРЧЕСКАЯ ОРГАНИЗАЦИЯ «ДОМ МИЛОСЕРДИЯ КУЗНЕЦА ЛОБОВА»». Хранение персональных данных осуществляется согласно Федеральному закону №125-ФЗ «Об архивном деле в Российской Федерации» и иным нормативно правовым актам в области архивного дела и архивного хранения.</p>
-
-            <h4 className="font-bold mt-4">7.</h4>
-            <p>Пользователь согласен на получение информационных сообщений с сайта https://donat.domlobova.ru. Персональные данные обрабатываются до отписки Пользователя от получения информационных сообщений.</p>
-
-            <h4 className="font-bold mt-4">8.</h4>
-            <p>Согласие может быть отозвано Пользователем либо его законным представителем, путем направления Отзыва согласия на электронную почту – alevas@inbox.ru с пометкой «Отзыв согласия на обработку персональных данных». В случае отзыва Пользователем согласия на обработку персональных данных организация вправе продолжить обработку персональных данных без согласия Пользователя при наличии оснований, указанных в пунктах 2 - 11 части 1 статьи 6, части 2 статьи 10 и части 2 статьи 11 Федерального закона №152-ФЗ «О персональных данных» от 27.07.2006 г.</p>
-
-            <h4 className="font-bold mt-4">9.</h4>
-            <p>Настоящее Согласие является бессрочным, и действует все время до момента прекращения обработки персональных данных, указанных в п.7 и п.8 данного Согласия.</p>
-
-            <h4 className="font-bold mt-4">10.</h4>
-            <p>Место нахождения организации: 152128, Ярославская область, Ростовский район, рабочий поселок Поречье-Рыбное, ул Кирова, д. 53в</p>
-          </div>
-        </LegalModal>
+        <PersonalDataModal isOpen={showPersonalData} onClose={() => setShowPersonalData(false)} />
       </form>
       </div>
     </div>

@@ -1,15 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Swiper, SwiperSlide } from "swiper/react";
-import type { Swiper as SwiperType } from "swiper";
-import { Navigation, Pagination } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
-import { Copy, Heart, Users, Bed, Home, Package, Activity, ArrowUpRight } from "lucide-react";
+import { Carousel } from "../ui/carousel";
+import { Heart, Users, Bed, Home, Package, Activity, ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
 
 const otherDonationsData = [
@@ -60,7 +55,7 @@ interface OtherDonationsProps {
     id: number;
     name?: string;
     descr?: string;
-    image?: any;
+    image?: { url: string };
     current?: number;
     goal?: number;
     active?: boolean;
@@ -74,8 +69,6 @@ interface OtherDonationsProps {
 }
 
 export const OtherDonations = ({ campaigns, transparent = false, className = "" }: OtherDonationsProps) => {
-  const [isBeginning, setIsBeginning] = useState(true);
-  const [isEnd, setIsEnd] = useState(false);
 
   // Show all non-primary campaigns
   const secondaryCampaigns = useMemo(() => {
@@ -122,7 +115,6 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
             <button 
                aria-label="Предыдущие сборы"
                className={`swiper-prev w-12 h-12 rounded-full border border-brand-brown/10 flex items-center justify-center text-brand-brown hover:bg-brand-orange hover:text-white hover:border-brand-orange transition-all duration-300 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-brand-brown disabled:hover:border-brand-brown/10 disabled:cursor-not-allowed`}
-               disabled={isBeginning}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -131,7 +123,6 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
             <button 
                aria-label="Следующие сборы"
                className={`swiper-next w-12 h-12 rounded-full border border-brand-brown/10 flex items-center justify-center text-brand-brown hover:bg-brand-orange hover:text-white hover:border-brand-orange transition-all duration-300 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-brand-brown disabled:hover:border-brand-brown/10 disabled:cursor-not-allowed`}
-               disabled={isEnd}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -147,34 +138,7 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="relative w-full"
         >
-          <Swiper
-            modules={[Navigation, Pagination]}
-            navigation={{
-              prevEl: '.swiper-prev',
-              nextEl: '.swiper-next',
-            }}
-            pagination={{
-              el: '.swiper-pagination-custom',
-              clickable: true,
-              bulletClass: 'donation-bullet',
-              bulletActiveClass: 'donation-bullet-active',
-            }}
-            spaceBetween={16}
-            slidesPerView={1}
-            breakpoints={{
-              768: { slidesPerView: 2.2, spaceBetween: 20 },
-              1280: { slidesPerView: 3, spaceBetween: 24 },
-            }}
-            grabCursor={true}
-            onBeforeInit={(swiper) => {
-              setIsBeginning(swiper.isBeginning);
-              setIsEnd(swiper.isEnd);
-            }}
-            onSlideChange={(swiper) => {
-              setIsBeginning(swiper.isBeginning);
-              setIsEnd(swiper.isEnd);
-            }}
-            className="w-full pb-4 px-2 [&>.swiper-wrapper]:items-stretch"
+          <Carousel kind="campaigns" className="w-full pb-4 px-2 [&>.swiper-wrapper]:items-stretch"
           >
             {mappedCampaigns.map((donation, idx) => {
               const goal = donation.goal || 0;
@@ -183,13 +147,13 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
               const isCompleted = donation.closed || false;
 
               return (
-                <SwiperSlide key={idx} className="h-auto! flex select-none outline-none">
+                <div key={idx} className="swiper-slide h-auto! flex select-none outline-none">
                   <div 
                     className="flex flex-col w-full h-full bg-white hover:bg-brand-cream/15 rounded-2xl md:rounded-[2.5rem] border border-brand-brown/5 hover:border-brand-orange/30 overflow-hidden group transition-all duration-300 cursor-grab active:cursor-grabbing select-none outline-none focus:outline-none focus-visible:outline-none"
                     style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', WebkitUserSelect: 'none', userSelect: 'none' }}
                   >
                     {/* Header Icon Placeholder wrapped in Link */}
-                    <Link href={`/campaigns/${donation.slug || donation.id}`} draggable="false" className={`relative h-48 md:h-64 w-full flex items-center justify-center shrink-0 transition-colors duration-700 overflow-hidden rounded-b-4xl md:rounded-b-[2.5rem] block select-none outline-none ${donation.color}`} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', WebkitUserDrag: 'none' } as any}>
+                    <Link href={`/campaigns/${donation.slug || donation.id}`} draggable="false" className={`relative h-48 md:h-64 w-full flex items-center justify-center shrink-0 transition-colors duration-700 overflow-hidden rounded-b-4xl md:rounded-b-[2.5rem] block select-none outline-none ${donation.color}`} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', WebkitUserDrag: 'none' } as React.CSSProperties}>
                       {donation.imageUrl ? (
                         <Image 
                           src={donation.imageUrl} 
@@ -198,7 +162,7 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
                           sizes="(max-width: 768px) 100vw, 33vw"
                           draggable="false"
                           className={`object-cover transition-transform duration-700 ease-out group-hover:scale-105 select-none ${isCompleted ? 'saturate-0 opacity-80' : ''}`}
-                          style={{ WebkitUserDrag: 'none' } as any}
+                          style={{ WebkitUserDrag: 'none' } as React.CSSProperties}
                         />
                       ) : (
                         <donation.icon className={`w-20 h-20 relative z-10 transition-transform duration-700 ease-out group-hover:scale-110 ${isCompleted ? 'opacity-20' : 'opacity-80'}`} strokeWidth={1.5} />
@@ -221,7 +185,7 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
                     {/* Content */}
                     <div className="p-5 md:p-6 lg:p-8 flex flex-col flex-1">
                       <h3 className="font-heading text-lg md:text-xl lg:text-2xl font-black text-brand-brown mb-2 md:mb-3 group-hover:text-brand-orange transition-colors line-clamp-2">
-                        <Link href={`/campaigns/${donation.slug || donation.id}`} draggable="false" className="hover:text-brand-orange transition-colors block select-none outline-none" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', WebkitUserDrag: 'none' } as any}>
+                        <Link href={`/campaigns/${donation.slug || donation.id}`} draggable="false" className="hover:text-brand-orange transition-colors block select-none outline-none" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', WebkitUserDrag: 'none' } as React.CSSProperties}>
                           {donation.title}
                         </Link>
                       </h3>
@@ -253,7 +217,7 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
                           href={`/campaigns/${donation.slug || donation.id}`}
                           draggable="false"
                           className="flex-1 py-4 rounded-xl border border-brand-brown/10 hover:border-brand-orange bg-brand-cream hover:bg-brand-orange hover:text-white text-brand-brown transition-all duration-300 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5 select-none cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-orange/20 group/btn"
-                          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', WebkitUserDrag: 'none' } as any}
+                          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', WebkitUserDrag: 'none' } as React.CSSProperties}
                         >
                           <span>Подробнее</span>
                           <ArrowUpRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
@@ -280,10 +244,10 @@ export const OtherDonations = ({ campaigns, transparent = false, className = "" 
                       </div>
                     </div>
                   </div>
-                </SwiperSlide>
+                </div>
               );
             })}
-          </Swiper>
+          </Carousel>
           
           {/* Custom Swiper Pagination outside/after the card */}
           <div className="swiper-pagination-custom flex justify-center items-center gap-2 mt-6 py-2" />

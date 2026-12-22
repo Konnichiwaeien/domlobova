@@ -1,12 +1,15 @@
 "use client";
 
+import type { Needs } from "../../../services/landing.service";
+
 import React from "react";
 import { renderHighlightedTitle } from "../../../utils/text-parser";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 import { Pill, Activity, Users, Home, Music, Sparkles, Heart } from "lucide-react";
 
+
 interface FundsUsageProps {
-  data?: any;
+  data?: Needs | Needs[];
 }
 
 const FundsUsage = ({ data }: FundsUsageProps) => {
@@ -49,7 +52,7 @@ const FundsUsage = ({ data }: FundsUsageProps) => {
   const innerNeeds = blockData?.needs || [];
 
   const mappedItems = innerNeeds && innerNeeds.length > 0
-    ? innerNeeds.map((need: any, idx: number) => ({
+    ? innerNeeds.map((need, idx) => ({
         title: need.title || "",
         num: String(idx + 1).padStart(2, '0'),
         desc: need.descr || "",
@@ -76,7 +79,7 @@ const FundsUsage = ({ data }: FundsUsageProps) => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {mappedItems.map((item: any, idx: number) => {
+          {mappedItems.map((item, idx) => {
             const Icon = icons[idx % icons.length];
             return (
               <motion.div

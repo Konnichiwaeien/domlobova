@@ -9,7 +9,7 @@ const Preloader = () => {
   const [progress, setProgress] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
   const [isDone, setIsDone] = useState(false);
-  const startTime = useRef(Date.now());
+  const startTime = useRef(0);
 
   // Use refs to avoid stale closure issues in callbacks
   const videoReady = useRef(false);
@@ -18,6 +18,7 @@ const Preloader = () => {
   const hasStartedExit = useRef(false);
 
   useEffect(() => {
+    startTime.current = Date.now();
     // Central check: all 3 conditions must be met
     const tryFinish = () => {
       if (

@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Heart, ArrowUpRight, Sparkles } from "lucide-react";
-import Confetti from "react-confetti";
-import { Campaign } from "../utils/filter-sort";
+import dynamic from "next/dynamic";
+
+import type { Campaign } from "../utils/filter-sort";
+
+const Confetti = dynamic(() => import("react-confetti"), { ssr: false });
 
 interface CampaignCardProps {
   campaign: Campaign;
   isPrimary: boolean;
+  first: boolean;
 }
 
 function resolveImageUrl(url?: string): string {
@@ -22,7 +26,7 @@ function resolveImageUrl(url?: string): string {
     try {
       const host = new URL(apiUrl).origin;
       return `${host}${url}`;
-    } catch (e) {
+    } catch {
       return apiUrl.replace(/\/api$/, "") + url;
     }
   }
@@ -42,19 +46,9 @@ export const cardVariants = {
   },
 };
 
-export function CampaignCard({ campaign, isPrimary }: CampaignCardProps) {
+export function CampaignCard({ campaign, isPrimary, first }: CampaignCardProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 350, height: 450 });
-
-  useEffect(() => {
-    if (cardRef.current) {
-      setDimensions({
-        width: cardRef.current.offsetWidth,
-        height: cardRef.current.offsetHeight,
-      });
-    }
-  }, [isHovered]);
 
   const goal = campaign.goal || 0;
   const current = campaign.current || 0;
@@ -65,8 +59,11 @@ export function CampaignCard({ campaign, isPrimary }: CampaignCardProps) {
 
   return (
     <motion.div
-      ref={cardRef}
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={({ currentTarget }) => {
+        if (!isCompleted) return;
+        setDimensions({ width: currentTarget.offsetWidth, height: currentTarget.offsetHeight });
+        setIsHovered(true);
+      }}
       onMouseLeave={() => setIsHovered(false)}
       variants={cardVariants}
       className={`relative flex flex-col w-full h-full bg-white hover:bg-brand-cream/15 rounded-[2rem] md:rounded-[2.5rem] border border-brand-brown/5 hover:border-brand-orange/30 overflow-hidden group transition-all duration-500 shadow-sm hover:shadow-[0_20px_50px_rgba(74,63,53,0.06)] ${
@@ -105,7 +102,7 @@ export function CampaignCard({ campaign, isPrimary }: CampaignCardProps) {
             src={imageUrl}
             alt={campaign.name || "Сбор"}
             fill
-            priority={true}
+            preload={first}
             sizes={
               isPrimary
                 ? "(max-width: 768px) 100vw, (max-width: 1024px) 100vw, 66vw"
@@ -162,14 +159,14 @@ export function CampaignCard({ campaign, isPrimary }: CampaignCardProps) {
             </span>
           )}
 
-          <h3 className="font-heading text-lg md:text-xl lg:text-2xl font-black text-brand-brown group-hover:text-brand-orange transition-colors duration-300 line-clamp-2 leading-tight">
+          <h2 className="font-heading text-lg md:text-xl lg:text-2xl font-black text-brand-brown group-hover:text-brand-orange transition-colors duration-300 line-clamp-2 leading-tight">
             <Link
               href={`/campaigns/${campaign.slug || campaign.documentId || campaign.id}`}
               className="hover:text-brand-orange transition-colors"
             >
               {campaign.name}
             </Link>
-          </h3>
+          </h2>
 
           <p className="text-brand-brown-light text-sm md:text-base font-medium leading-relaxed line-clamp-3 mb-4">
             {campaign.descr}

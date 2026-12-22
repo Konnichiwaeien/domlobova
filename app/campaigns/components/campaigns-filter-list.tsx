@@ -133,7 +133,7 @@ export function CampaignsFilterList({
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-brown/30" />
           <input
             type="text"
-            placeholder="Поиск сбора..."
+            aria-label="Поиск сбора" placeholder="Поиск сбора..."
             value={searchVal}
             onChange={(e) => setSearchVal(e.target.value)}
             className="w-full pl-11 pr-10 py-3.5 bg-white border border-brand-brown/10 rounded-xl focus:ring-4 focus:ring-brand-orange/10 text-brand-brown font-medium text-sm outline-none"
@@ -156,7 +156,7 @@ export function CampaignsFilterList({
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-brown/30" />
           <input
             type="text"
-            placeholder="Поиск сбора..."
+            aria-label="Поиск сбора" placeholder="Поиск сбора..."
             value={searchVal}
             onChange={(e) => setSearchVal(e.target.value)}
             className="w-full pl-11 pr-10 py-3.5 bg-brand-cream/40 focus:bg-white border border-brand-brown/10 focus:border-brand-orange/40 rounded-xl focus:ring-4 focus:ring-brand-orange/10 text-brand-brown placeholder-brand-brown/40 font-medium text-base outline-none transition-all duration-300 shadow-inner"
@@ -217,10 +217,10 @@ export function CampaignsFilterList({
       <AnimatePresence mode="popLayout">
         {displayedCampaigns.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 items-stretch">
-            {displayedCampaigns.map((campaign) => {
+            {displayedCampaigns.map((campaign, index) => {
               const isPrimaryCard = !!campaign.primary;
               return (
-                <CampaignCard key={campaign.id} campaign={campaign} isPrimary={isPrimaryCard} />
+                <CampaignCard key={campaign.id} campaign={campaign} first={index === 0} isPrimary={isPrimaryCard} />
               );
             })}
           </div>
@@ -236,9 +236,9 @@ export function CampaignsFilterList({
             <div className="w-16 h-16 bg-brand-orange/5 border border-brand-orange/10 rounded-2xl flex items-center justify-center mb-6">
               <Info className="w-8 h-8 text-brand-orange" />
             </div>
-            <h3 className="font-heading text-2xl font-black text-brand-brown uppercase tracking-tight mb-2">
+            <h2 className="font-heading text-2xl font-black text-brand-brown uppercase tracking-tight mb-2">
               Сборов не найдено
-            </h3>
+            </h2>
             <p className="text-brand-brown-light font-medium text-sm md:text-base max-w-md leading-relaxed mb-6">
               К сожалению, по вашему запросу не нашлось подходящих сборов. Попробуйте изменить
               параметры фильтрации или поиска.

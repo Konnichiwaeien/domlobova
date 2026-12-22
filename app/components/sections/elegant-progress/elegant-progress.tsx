@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useSyncExternalStore, useEffect } from "react";
 import { motion, useInView } from "framer-motion";
 import Link from "next/link";
-import { Heart, HeartHandshake, Target, Users, TrendingUp, Sparkles, RefreshCw, Hand } from "lucide-react";
+import { Heart, HeartHandshake, Sparkles, RefreshCw, Hand } from "lucide-react";
 import { MagneticButton } from "../../ui/magnetic-button";
 import { AnimatedCounter } from "../../ui/animated-counter";
 import { renderHighlightedTitle } from "../../../utils/text-parser";
@@ -26,29 +26,7 @@ interface ElegantProgressProps {
   recentDonations?: DonationRecord[];
 }
 
-const stats = [
-  {
-    icon: Target,
-    value: 12,
-    decimals: 0,
-    suffix: "",
-    label: "Активных сборов",
-  },
-  {
-    icon: Users,
-    value: 2500,
-    decimals: 0,
-    suffix: "+",
-    label: "Неравнодушных людей",
-  },
-  {
-    icon: TrendingUp,
-    value: 1.5,
-    decimals: 1,
-    suffix: " млн ₽",
-    label: "Собрано средств",
-  },
-];
+const subscribe = () => () => {};
 
 const getTimeAgo = (dateString: string) => {
   const date = new Date(dateString);
@@ -84,11 +62,10 @@ const ElegantProgress = ({ title, descr, partners, recentDonations = [] }: Elega
   const isProgressInView = useInView(progressRef, { once: true, margin: "-80px" });
 
   // Client-only rendering for relative time to avoid hydration mismatch
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    setMounted(true);
     const interval = setInterval(() => setTick((t) => t + 1), 30_000);
     return () => clearInterval(interval);
   }, []);
