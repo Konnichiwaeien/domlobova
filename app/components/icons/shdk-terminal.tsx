@@ -54,9 +54,9 @@ export function ShdkTerminal() {
     <a
       ref={link}
       className={styles.link}
-      href="https://www.shdk.dev/ru/"
+      href="https://www.shdk.dev/ru?utm_source=dobro.domlobova.ru&utm_medium=referral&utm_campaign=copyright"
       target="_blank"
-      rel="noopener noreferrer"
+      rel="noopener"
       aria-label="Разработано с любовью и кофе: сайт разработчика shdk.dev"
     >
       <span className={styles.text}>
