@@ -190,7 +190,6 @@ export const FormDonation = ({
           ...(campaignTitle ? { campaignTitle } : {}),
         },
         ...(data.isRecurring ? {
-          tokenize: true,
           recurrent: {
             interval: 'Month',
             period: 1,
