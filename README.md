@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Добро
 
-## Getting Started
+Сайт сборов Дома милосердия кузнеца Лобова на Next.js 16 и React 19. Публичный адрес — [dobro.domlobova.ru](https://dobro.domlobova.ru/).
 
-First, run the development server:
+## Локальный просмотр
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+В общей папке проектов запустите `restore.cmd`. Добро доступно на [порту 3002](http://127.0.0.1:3002/), Strapi — на [1446](http://127.0.0.1:1446/admin). Сайты в контейнерах получают копии исходников при старте.
+
+Для разработки из этого репозитория запустите локальный Strapi, установите Node.js 22 с npm и выполните в PowerShell
+
+```powershell
+if (!(Test-Path .env.development)) {
+    Copy-Item .env.example .env.development
+}
+npm ci
+npm run dev -- --hostname 127.0.0.1 --port 3102
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Проверьте, что `NEXT_PUBLIC_LOCAL_PREVIEW=true`, а `NEXT_PUBLIC_API_URL=http://127.0.0.1:1446/api`. Откройте [страницу на 3102](http://127.0.0.1:3102/). В предпросмотре форма не отправляет платёж, скрипты CloudPayments и Метрики не загружаются.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Имена и данные
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `dobro` — папка фронтенда, пакет npm и сервис Docker.
+- `NEXT_PUBLIC_SITE_SLUG=domlobova` — код сайта для контента, фильтра пожертвований и метаданных CloudPayments. Изменение кода затронет назначения платежей.
+- Git remote, серверный путь и процесс PM2 пока используют имя `domlobova`. Пуш в master запускает [деплой](.github/workflows/deploy.yml).
+- Токен Strapi `REST_API_KEY` доступен только на сервере. Рабочие ключи в Git не добавляйте. Для локального снимка оставьте ключи пустыми.
 
-## Learn More
+## Навигация по коду
 
-To learn more about Next.js, take a look at the following resources:
+| Раздел | Файлы |
+|---|---|
+| Главная и фотографии | [page.tsx](app/page.tsx), [hero-transition](app/components/hero-transition/) |
+| Список и страницы сборов | [campaigns](app/campaigns/) |
+| Контент и лента пожертвований | [services](app/services/) |
+| Общая форма, оферта и согласие | [form-donation](app/components/form-donation/), [legal](app/components/legal/) |
+| Адрес сайта, canonical, карта и индексация | [site.ts](app/site.ts), [sitemap.ts](app/sitemap.ts), [robots.ts](app/robots.ts) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Проверки
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+В отдельном окне PowerShell из каталога проекта выполните
 
-## Deploy on Vercel
+```powershell
+npm run typecheck
+npm run lint
+node --env-file=.env.development node_modules/next/dist/bin/next build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Обычный `npm run build` использует `.env.production` с адресом рабочего API. Для локальной проверки используйте команду выше в чистом окне терминала. На сервере задайте `REST_API_KEY` и `NEXT_PUBLIC_CLOUDPAYMENTS_PUBLIC_ID` до сборки. Для шрифтов next/font/google может требоваться интернет. Проверьте главную, /campaigns и отдельный сбор, открытие и закрытие оферты, согласия и формы. В локальном режиме кнопка оплаты должна быть отключена.

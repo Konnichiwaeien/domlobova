@@ -128,33 +128,6 @@
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* Volunteer Swiper Pagination (external container) */
-.volunteer-pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.volunteer-bullet {
-  display: block;
-  width: 10px !important;
-  height: 10px !important;
-  border-radius: 999px;
-  background: rgba(74, 63, 53, 0.2);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  opacity: 1;
-  flex-shrink: 0;
-}
-
-.volunteer-bullet-active {
-  background: var(--brand-orange) !important;
-  width: 10px !important;
-  height: 10px !important;
-  transform: scale(1.3);
-}
-
 /* Donation Swiper Pagination (external container) */
 .donation-bullet {
   display: block;
