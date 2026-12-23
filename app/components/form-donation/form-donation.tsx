@@ -175,7 +175,7 @@ export const FormDonation = ({
         emailBehavior: data.isAnonymous ? 'Optional' : 'Required',
         receiptEmail: data.isAnonymous ? '' : data.email,
         userInfo: {
-          accountId: data.isAnonymous ? `anon_${Date.now()}` : data.email,
+          accountId: data.isRecurring ? `donation_${crypto.randomUUID()}` : (data.isAnonymous ? `anon_${Date.now()}` : data.email),
           email: data.isAnonymous ? '' : data.email,
           firstName: data.isAnonymous ? 'Анонимный благотворитель' : data.name,
         },
@@ -205,21 +205,15 @@ export const FormDonation = ({
       if (result?.success || result?.status === 'success' || result?.status === 'Completed') {
         if (onClose) onClose();
         window.dispatchEvent(new CustomEvent('open-success-modal'));
-      } else if (result?.type === 'error' || result?.status === 'fail' || result?.status === 'Declined' || result?.success === false) {
+      } else if (result?.type !== 'cancel' && (result?.type === 'error' || result?.status === 'fail' || result?.status === 'Declined' || result?.success === false)) {
         setErrorMessage(result?.message || 'Не удалось совершить платеж (отклонено или ошибка)');
-        setIsLoading(false);
-      } else if (result?.type === 'cancel') {
-        // Пользователь просто закрыл виджет без оплаты
-        setIsLoading(false);
-      } else {
-        // Fallback если неизвестый тип
-        setIsLoading(false);
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Произошла ошибка при оплате';
       setErrorMessage(message);
-      setIsLoading(false);
       setTimeout(() => setErrorMessage(null), 5000);
+    } finally {
+      setIsLoading(false);
     }
   };
 
