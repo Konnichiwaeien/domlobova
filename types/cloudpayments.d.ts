@@ -53,6 +53,22 @@ interface CloudPaymentsWidgetResult {
 }
 
 declare class CloudPaymentsWidget {
+  charge(
+    options: {
+      publicId: string;
+      description: string;
+      amount: number;
+      currency: string;
+      accountId: string;
+      email: string;
+      skin: 'classic';
+      autoClose: number;
+      data: Record<string, unknown> & { CloudPayments: { recurrent: CloudPaymentsRecurrent } };
+    },
+    onSuccess: () => void,
+    onFail: (reason?: string) => void,
+    onComplete: (result: CloudPaymentsWidgetResult) => void,
+  ): void;
   oncomplete?: (result: CloudPaymentsWidgetResult) => void;
   start(params: CloudPaymentsIntentParams): Promise<CloudPaymentsWidgetResult>;
 }

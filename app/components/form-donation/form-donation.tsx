@@ -158,7 +158,7 @@ export const FormDonation = ({
 
       const widget = new window.cp.CloudPayments();
 
-      const intentParams: CloudPaymentsIntentParams = {
+      const intentParams = {
         publicTerminalId: process.env.NEXT_PUBLIC_CLOUDPAYMENTS_PUBLIC_ID || '',
         description: campaignTitle 
           ? (data.isRecurring 
@@ -175,7 +175,7 @@ export const FormDonation = ({
         emailBehavior: data.isAnonymous ? 'Optional' : 'Required',
         receiptEmail: data.isAnonymous ? '' : data.email,
         userInfo: {
-          accountId: data.isRecurring ? `donation_${crypto.randomUUID()}` : (data.isAnonymous ? `anon_${Date.now()}` : data.email),
+          accountId: data.isRecurring ? `donation_${crypto.randomUUID()}` : (data.isAnonymous ? `anon_${Date.now()}` : data.email ?? ''),
           email: data.isAnonymous ? '' : data.email,
           firstName: data.isAnonymous ? 'Анонимный благотворитель' : data.name,
         },
@@ -189,18 +189,35 @@ export const FormDonation = ({
           ...(campaignId ? { campaignId } : {}),
           ...(campaignTitle ? { campaignTitle } : {}),
         },
-        ...(data.isRecurring ? {
-          recurrent: {
-            interval: 'Month',
-            period: 1,
-            amount: data.amount,
-          }
-        } : {}),
-      };
+      } satisfies CloudPaymentsIntentParams;
 
-      const result: CloudPaymentsWidgetResult = await widget.start(intentParams).catch((err: unknown) => {
-        return { success: false, type: 'error', message: (err instanceof Error && err.message) || 'Ошибка запуска виджета', status: 'fail' };
-      });
+      if (!intentParams.publicTerminalId) throw new Error('Не удалось загрузить настройки оплаты');
+      const result = data.isRecurring
+        ? await new Promise<CloudPaymentsWidgetResult>((resolve) => {
+            // Legacy charge() reports cancellation through onFail, then calls onComplete.
+            widget.charge({
+              publicId: intentParams.publicTerminalId,
+              description: intentParams.description,
+              amount: intentParams.amount,
+              currency: intentParams.currency,
+              accountId: intentParams.userInfo.accountId,
+              email: intentParams.userInfo.email ?? '',
+              skin: 'classic',
+              autoClose: 3,
+              data: {
+                ...intentParams.metadata,
+                CloudPayments: { recurrent: { interval: 'Month', period: 1 } },
+              },
+            },
+            () => resolve({ success: true }),
+            (reason) => resolve({
+              success: false,
+              type: reason === 'User has cancelled' ? 'cancel' : 'error',
+              message: reason,
+            }),
+            (outcome) => resolve(outcome));
+          })
+        : await widget.start(intentParams);
 
       if (result?.success || result?.status === 'success' || result?.status === 'Completed') {
         if (onClose) onClose();
