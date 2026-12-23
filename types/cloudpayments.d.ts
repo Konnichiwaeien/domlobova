@@ -34,6 +34,7 @@ interface CloudPaymentsIntentParams {
   autoClose?: number;
   paymentSchema?: 'Single' | 'Dual';
   userInfo?: CloudPaymentsUserInfo;
+  tokenize?: boolean;
   recurrent?: CloudPaymentsRecurrent;
   metadata?: Record<string, any>;
   data?: Record<string, any>;
